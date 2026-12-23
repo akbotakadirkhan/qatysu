@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Қатысу: камерамен түгендеу көрсетілімі</title>
+<style>
+:root{--ink:#17231c;--mute:#56655b;--line:#d9e1da;--bg:#f1f4f0;--acc:#14532d;--dk:#0f3520;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--lime:#6fe39a;--mono:Consolas,"Cascadia Mono",Menlo,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;font:15px/1.45 "Segoe UI",system-ui,Roboto,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;min-height:600px}
+button,input,textarea{font:inherit}button,.btn{font-weight:600;padding:7px 15px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;white-space:nowrap}
+button:hover{filter:brightness(1.12)}button.sec,.btn.sec{background:#fff;color:var(--acc)}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+header{background:var(--dk);color:#dcebe1;display:flex;align-items:center;gap:20px;padding:9px 18px;flex:none}
+.logo{display:flex;gap:9px;align-items:center;font-size:19px;font-weight:700;color:#fff}.logo svg{width:26px;color:var(--lime)}
+.modes{display:flex;gap:4px;background:#0a2717;border-radius:9px;padding:3px}.modes button{background:none;border:0;color:#b9d2c2;padding:6px 14px}.modes button[aria-pressed=true]{background:#1f5a38;color:#fff}
+.les{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.les b{color:#fff}
+#clock{font:700 25px/1 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#fff}header button.sec{background:none;border-color:#4a7a5c;color:#fff}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.62fr) minmax(400px,1fr);gap:14px;padding:14px 18px 8px}
+.l{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.cam{flex:1;min-height:0;background:#0b120d;border-radius:12px;overflow:hidden;position:relative;display:grid;place-items:center}
+.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.ov{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;background:rgba(8,24,14,.74);color:#e6f2ea;padding:24px}.ov h1{margin:0;color:#fff;font-size:28px;line-height:1.2;max-width:24ch}.ov p{white-space:pre-line;margin:0;max-width:52ch;font-size:16px}.ov button{font-size:17px;padding:11px 24px}.ov .g{background:var(--lime);border-color:var(--lime);color:#0b2616}.ov .row{justify-content:center}
+.bar{width:300px;height:7px;background:#28503a;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;width:4%;background:var(--lime);transition:width .3s}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ctl{flex:none}.lm{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}.lm input{width:58px;padding:5px 6px;border:1px solid #a9b7ac;border-radius:8px;font-variant-numeric:tabular-nums}.ctl .st{color:var(--mute);margin-left:auto;font-variant-numeric:tabular-nums;font-size:14px}
+.pipe{flex:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;grid-template-columns:auto auto minmax(120px,1fr) minmax(140px,auto) auto;gap:8px 22px;align-items:center;min-height:118px}
+.pipe h3{margin:0 0 5px;font-size:13px;font-weight:600;color:var(--mute)}.pipe canvas{display:block;border-radius:6px;background:#e8ede8}.pipe .big{font-size:24px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}.pipe small{color:var(--mute);font-size:13px;display:block}
+.enr{flex:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}.enr input[type=text]{padding:7px 11px;border:1px solid #a9b7ac;border-radius:8px;width:240px}.enr label{display:flex;gap:7px;align-items:center;font-size:14px}.enr p{margin:8px 0 0;font-size:14px;color:var(--mute)}.enr p.bad{color:var(--bad)}.enr p.good{color:var(--ok);font-weight:600}
+.r{background:#fff;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);flex:none;border-bottom:1px solid var(--line)}.kp div{padding:9px 14px}.kp div+div{border-left:1px solid var(--line)}.kp b{display:block;font-size:27px;line-height:1.1;font-variant-numeric:tabular-nums}.kp span{font-size:13px;color:var(--mute)}
+.dbh{display:flex;align-items:center;gap:8px;padding:10px 14px 0;flex:none}.dbh h2{margin:0;font-size:16px;flex:1}.dbh button{padding:4px 11px;font-size:13.5px}
+.tabs{display:flex;gap:2px;padding:8px 10px 0;border-bottom:1px solid var(--line);flex:none;overflow-x:auto}.tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mute);font:600 12px var(--mono);padding:6px 4px}.tabs button[aria-selected=true]{color:var(--acc);border-color:var(--acc)}
+.tw{flex:1;min-height:0;overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}th{position:sticky;top:0;background:#f7f9f6;font:600 12px var(--mono);color:var(--mute)}th,td{text-align:left;padding:5px 8px;border-bottom:1px solid #e8ede8;white-space:nowrap;font-variant-numeric:tabular-nums}th:first-child,td:first-child{padding-left:14px}
+tbody tr[data-s]{cursor:pointer}tbody tr[data-s]:hover{background:#f1f6f2}tr.new{animation:nw 2.6s ease-out}@keyframes nw{0%,35%{background:#b7f0cb}100%{background:transparent}}
+.mute{color:var(--mute);font-weight:600}tr.wt td{color:var(--mute)}.present{color:var(--ok);font-weight:600}.late{color:var(--warn);font-weight:600}.absent{color:var(--bad);font-weight:600}td code{font:12px var(--mono);color:var(--mute);font-weight:400}
+.empty{padding:22px 16px;color:var(--mute)}
+.sql{flex:none;background:var(--dk);color:#d9ece0;padding:9px 14px 11px;min-height:92px}.sql h3{margin:0 0 3px;font-size:12.5px;font-weight:600;color:#9cc3ab}.sql pre{margin:0;font:12.5px/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}.sql em{font-style:normal;color:var(--lime)}
+.q{padding:12px 14px;flex:none}.q textarea{width:100%;font:13px/1.45 var(--mono);border:1px solid #a9b7ac;border-radius:8px;padding:8px 10px;height:84px;resize:vertical}.q button{padding:4px 11px;font-size:13.5px}
+footer{flex:none;padding:0 18px 8px;font-size:12.5px;color:var(--mute)}
+.fly{position:fixed;z-index:9;background:var(--lime);color:#0b2616;font-weight:700;font-size:13.5px;padding:4px 11px;border-radius:14px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap}
+@media(max-width:900px){body{height:auto}main{grid-template-columns:minmax(0,1fr)}.cam{aspect-ratio:16/9;flex:none}header{flex-wrap:wrap}.les{flex-basis:100%;order:9}.pipe{grid-template-columns:auto auto 1fr}.r{min-height:520px}}
+@media(max-height:700px) and (min-width:901px){.pipe{min-height:104px;padding:7px 14px}main{padding-top:10px;gap:10px 14px}.l{gap:8px}.sql{min-height:80px}.enr{padding:8px 14px}.enr p{margin-top:4px}}
+@media(prefers-reduced-motion:reduce){.fly{display:none}}
+</style></head><body>
+<header>
+ <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M9 10v.5M15 10v.5M9 15c1.8 1.4 4.200 1.400 6 0"/></svg>Қатысу</div>
+ <div class="modes"><button id="mA" aria-pressed="true">Аудитория камерасы</button><button id="mB" aria-pressed="false">Камерамен тексеру</button></div>
+ <div class="les" id="les"></div><div id="clock">09:00</div><button class="sec" id="full">Толық экран</button>
+</header>
+<main>
+ <section class="l">
+  <div class="cam" id="cam"><canvas id="view" width="1280" height="720" aria-label="Камера көрінісі"></canvas>
+   <div class="ov" id="ov"><h1 id="ovh">Тану моделі жүктеліп жатыр</h1><p id="ovp">Интернет қажет емес, бәрі осы файлдың ішінде.</p><div class="bar" id="ovbar"><i></i></div><div class="row" id="ovb"></div></div>
+  </div>
+  <div class="row ctl" id="ctlA"><button id="start" disabled>Сабақты бастау</button><button class="sec" id="pause" disabled>Кідірту</button><button class="sec" id="end" disabled>Сабақты аяқтау</button><span class="st" id="stA"></span></div>
+  <div class="row ctl" id="ctlB" hidden><button id="camOn">Камераны қосу</button><label class="btn sec">Видео не сурет ашу<input type="file" id="file" accept="video/*,image/*" hidden></label><button class="sec" id="camOff" disabled>Тоқтату</button><button id="finB">Түгендеуді бастау</button><label class="lm" title="Камера қосылғаннан кейін осы уақыттан соң танылғандар «Кешікті» болады">Кешігу шегі <input type="number" id="lateMin" value="1" min="0" max="90" step="1"> мин</label><span class="st" id="stB"></span></div>
+  <form class="enr" id="enr" hidden><div class="row"><input type="text" id="nm" placeholder="Аты-жөні" autocomplete="off" maxlength="40"><label><input type="checkbox" id="ok">Бет үлгісін осы көрсетілімде қолдануға келісті</label><button id="reg">Камерамен тіркеу</button></div><div class="row" style="margin-top:8px"><label class="btn sec">Фотодан тіркеу<input type="file" id="ph" accept="image/*" multiple hidden></label><label class="btn sec">Тізімді ашу<input type="file" id="ld" accept=".json,application/json" hidden></label><button type="button" class="sec" id="sv">Тізімді сақтау</button></div><p id="enm">Аты-жөнін жазып, келісім белгісін қойыңыз да, «Камерамен тіркеу» немесе «Фотодан тіркеу» батырмасын басыңыз (бір фото болса, жоғарыдағы атпен тіркеледі; бірнеше фото болса, файл атымен).</p></form>
+  <div class="pipe" id="pipe" aria-live="off">
+   <div><h3>1. Бет табылды</h3><canvas id="p1" width="76" height="76"></canvas></div>
+   <div><h3>2. Тураланды</h3><canvas id="p2" width="112" height="112" style="width:76px;height:76px"></canvas></div>
+   <div><h3>3. 128 сан</h3><canvas id="p3" width="384" height="76" style="width:100%;height:76px"></canvas></div>
+   <div><h3>4. Ұқсастық</h3><div class="big" id="p4">–</div><small id="p4s">шек 0,428</small></div>
+   <div><h3>5. Шешім</h3><div class="big" id="p5" style="font-size:18px">–</div><small id="p5s">3 кадрда расталуы керек</small></div>
+  </div>
+ </section>
+ <section class="r">
+  <div class="kp"><div><b id="k1" class="present">0</b><span>Келді</span></div><div><b id="k2" class="late">0</b><span>Кешікті</span></div><div><b id="k3" class="absent">0</b><span id="k3s">Әлі жоқ</span></div><div><b id="k4">0</b><span>Бөтен адам</span></div></div>
+  <div class="dbh"><h2>Дерекқор (SQLite)</h2><button class="sec" id="dlx">Excel</button><button class="sec" id="dld">.db файлы</button><button class="sec" id="clr" title="Тіркелгендер мен журналды толық өшіру">Тазалау</button></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="q" id="q" hidden><textarea id="qt" spellcheck="false" aria-label="SQL сұрауы"></textarea><div class="row" style="margin-top:8px"><button id="run">Орындау</button><button class="sec" data-q="0">Кім келмеді?</button><button class="sec" data-q="1">Кім кешікті?</button><button class="sec" data-q="2">Қатысу пайызы</button></div></div>
+  <div class="tw" id="tw"></div>
+  <div class="sql"><h3 id="sqlh">Базаға соңғы жазылған команда</h3><pre id="sql">Сабақ басталғанда осында INSERT командалары көрінеді.</pre></div>
+ </section>
+</main>
+<footer id="ft"></footer>
+<script>window.DATA={}</script>
+<script src="data/d-sqlwasm-1.js"></script>
+<script src="data/d-sqljs-1.js"></script>
+<script src="data/d-faces-1.js"></script>
+<script src="data/d-ortjs-1.js"></script>
+<script src="data/d-ortwasm-1.js"></script>
+<script src="data/d-yunet-1.js"></script>
+<script src="data/d-sface-1.js"></script><script src="data/d-sface-2.js"></script>
+<script src="data/d-worker-1.js"></script>
+<script>
+'use strict';
+const $=i=>document.getElementById(i), T=.428, MG=.03, NEED=3, WIN=8000, LATE=10, SPEED=20;
+const view=$('view'), vx=view.getContext('2d'), raw=document.createElement('canvas'); raw.width=1280; raw.height=720; const rx=raw.getContext('2d');
+const p2=n=>String(n).padStart(2,'0'), today=new Date(), D=`${today.getFullYear()}-${p2(today.getMonth()+1)}-${p2(today.getDate())}`;
+const num=(v,d=2)=>v.toFixed(d).replace('.',','), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KZ={present:'Келді',late:'Кешікті',absent:'Жоқ'}, sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* ---------- деректерді ашу ---------- */
+async function blob(id){ const e=$(id), t=atob(e.textContent.trim()), u=new Uint8Array(t.length); for(let i=0;i<t.length;i++) u[i]=t.charCodeAt(i); e.remove(); return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }
+/* ---------- дерекқор ---------- */
+let db, key, tab='attendance', flash=null;
+const SCHEMA=`CREATE TABLE groups(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE);
+CREATE TABLE students(id INTEGER PRIMARY KEY, group_id INTEGER NOT NULL REFERENCES groups(id), student_code TEXT NOT NULL UNIQUE, full_name TEXT NOT NULL, consent_at TEXT);
+CREATE TABLE embeddings(id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE, vector BLOB NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE lessons(id INTEGER PRIMARY KEY, group_id INTEGER NOT NULL REFERENCES groups(id), subject TEXT NOT NULL, starts_at TEXT NOT NULL, room TEXT NOT NULL, camera TEXT, late_after_min INTEGER NOT NULL DEFAULT 10, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN('open','closed')));
+CREATE TABLE attendance(id INTEGER PRIMARY KEY, lesson_id INTEGER NOT NULL REFERENCES lessons(id), student_id INTEGER NOT NULL REFERENCES students(id), status TEXT NOT NULL CHECK(status IN('present','late','absent','excused')), method TEXT NOT NULL CHECK(method IN('face','manual','auto')), score REAL, marked_at TEXT NOT NULL, UNIQUE(lesson_id,student_id));
+CREATE TABLE strangers(id INTEGER PRIMARY KEY, lesson_id INTEGER NOT NULL REFERENCES lessons(id), label TEXT NOT NULL, seen_at TEXT NOT NULL, best_score REAL);
+CREATE TABLE audit_log(id INTEGER PRIMARY KEY, action TEXT NOT NULL, details TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);`;
+const DBV=3; let persistOn=false, saveT=0;
+const idb=(()=>{ let p; const op=()=>p||(p=new Promise((res,rej)=>{ const q=indexedDB.open('qatysu',1); q.onupgradeneeded=()=>q.result.createObjectStore('kv'); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }));
+  const tx=(m,f)=>op().then(d=>new Promise((res,rej)=>{ const t=d.transaction('kv',m), r=f(t.objectStore('kv')); t.oncomplete=()=>res(r&&r.result); t.onerror=t.onabort=()=>rej(t.error); }));
+  return {get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k)),clear:()=>tx('readwrite',s=>s.clear())}; })();
+async function saveNow(){ if(!persistOn||!db) return; clearTimeout(saveT); try{ await idb.set('db',db.export()); await idb.set('meta',{v:DBV,lessonB:lessons.B,gB:info.gB||null,startB,doneB,late:$('lateMin').value,sB:sB.map(x=>x.label)}); }catch(e){ console.warn('save',e); } }
+function persist(){ if(!persistOn) return; clearTimeout(saveT); saveT=setTimeout(saveNow,400); }
+addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveNow(); }); addEventListener('pagehide',saveNow);
+async function loadVec(b){ return new Float32Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))); }
+async function restore(meta){ const G={};
+  for(const e of rows('SELECT student_id s,vector v FROM embeddings ORDER BY id')) (G[e.s]=G[e.s]||[]).push(await loadVec(e.v));
+  for(const x of rows('SELECT id,full_name n,student_code c FROM students ORDER BY id')){ info[x.id]={name:x.n,st:null}; const A=x.c.startsWith('IS2311-A')?'A':'B'; roster[A].push(x.id); if(G[x.id]) gal[A].push({id:x.id,vecs:G[x.id]}); }
+  lessons.B=meta.lessonB||null; info.gB=meta.gB||null; startB=meta.startB||null; doneB=!!meta.doneB; $('lateMin').value=meta.late||1; sB=(meta.sB||[]).map(label=>({label,vs:[]}));
+  if(lessons.B) for(const a of rows('SELECT student_id s,status FROM attendance WHERE lesson_id=?',[lessons.B])) if(info[a.s]) info[a.s].st=a.status;
+  if(startB&&!doneB) lateOn=Date.now()-startB>=lateMs(); setFin(); }
+const lit=v=>v===null?'NULL':typeof v==='number'?v:`'${v}'`;
+function exec(sql,a=[],show){ db.run(sql,a); persist(); const id=db.exec('SELECT last_insert_rowid()')[0].values[0][0]; if(show){ let i=0; $('sql').innerHTML=esc(sql.replace(/\?/g,()=>lit(a[i++]))).replace(/\b(INSERT INTO|UPDATE|VALUES|SET|WHERE)\b/g,'<em>$1</em>'); $('sqlh').textContent='Базаға соңғы жазылған команда'; } return id; }
+const rows=(sql,a=[])=>{ const s=db.prepare(sql); s.bind(a); const o=[]; while(s.step()) o.push(s.getAsObject()); s.free(); return o; };
+const log=(a,d)=>exec('INSERT INTO audit_log(action,details,created_at) VALUES(?,?,?)',[a,d,stamp()]);
+async function saveVec(sid,vec){ const iv=crypto.getRandomValues(new Uint8Array(12)), c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,vec)), b=new Uint8Array(12+c.length); b.set(iv); b.set(c,12); exec('INSERT INTO embeddings(student_id,vector,created_at) VALUES(?,?,?)',[sid,b,stamp()]); }
+/* ---------- күй ---------- */
+let connected=false, connecting=false; const CAM='CAM-204', IP='192.168.10.24', MONO=getComputedStyle(document.documentElement).getPropertyValue('--mono');
+let mode='A', running=false, paused=false, sim=0, lesson=null, ready=false, busy=false, strangers=new Set(), info={}, pipeT=0, gen=0;
+const gal={A:[],B:[]}, roster={A:[],B:[]}, lessons={A:null,B:null}; let tracks=[];
+function stamp(){ if(mode==='A'&&lesson){ const s=Math.floor(sim); return `${D} ${p2(9+Math.floor(s/3600))}:${p2(Math.floor(s/60)%60)}:${p2(s%60)}`; } const n=new Date(); return `${D} ${p2(n.getHours())}:${p2(n.getMinutes())}:${p2(n.getSeconds())}`; }
+/* ---------- аудитория суреті ---------- */
+const ROWS=[{y:318,w:82,n:5},{y:478,w:100,n:4},{y:668,w:122,n:4}];
+//  [адам, қатар, x, келу уақыты (с, нақты)]
+const CAST=[[6,2,170,-9],[3,0,330,-9],[10,1,740,-9],[8,2,450,2],[5,0,790,5],[1,1,470,8],[7,2,1030,11],[15,2,735,14],[9,1,1010,17.5],[2,0,1010,21],[4,1,200,33],[11,0,560,38]];
+const TONE=['#3a3d3b','#8d928e','#54615a','#c3c7c2','#2d302f','#6f7672','#a9aeaa','#474b49','#7d837f','#b9beb9','#5d6460','#343836'];
+let hall, grain, scan, heads={};
+function rr(c,x,y,w,h,r){ c.beginPath(); c.roundRect(x,y,w,h,r); }
+function buildHall(){
+  scan=document.createElement('canvas'); scan.width=1280; scan.height=720; { const c=scan.getContext('2d'); c.fillStyle='#000'; for(let y=0;y<720;y+=3) c.fillRect(0,y,1280,1); }
+  hall=document.createElement('canvas'); hall.width=1280; hall.height=720; const c=hall.getContext('2d'); let g=c.createLinearGradient(0,0,0,330); g.addColorStop(0,'#8f9591'); g.addColorStop(1,'#b4b9b5'); c.fillStyle=g; c.fillRect(0,0,1280,720);
+  c.fillStyle='#7b817d'; c.fillRect(0,0,1280,26); for(const x of [170,520,870,1180]){ g=c.createLinearGradient(0,26,0,150); g.addColorStop(0,'rgba(255,255,255,.4)'); g.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=g; c.beginPath(); c.moveTo(x-60,26); c.lineTo(x+60,26); c.lineTo(x+150,170); c.lineTo(x-150,170); c.fill(); c.fillStyle='#f4f6f4'; rr(c,x-62,12,124,12,3); c.fill(); }
+  // есік
+  c.fillStyle='#4c524e'; c.fillRect(36,78,128,230); g=c.createLinearGradient(42,0,158,0); g.addColorStop(0,'#6d746f'); g.addColorStop(1,'#858c87'); c.fillStyle=g; c.fillRect(44,86,112,222); c.fillStyle='#c9cfca'; c.fillRect(70,108,60,74); c.fillStyle='#3b403d'; c.fillRect(140,204,8,22);
+  // терезелер
+  for(const x of [880,1070]){ c.fillStyle='#6f7571'; c.fillRect(x-6,52,164,150); g=c.createLinearGradient(x,58,x+150,196); g.addColorStop(0,'#fbfcfb'); g.addColorStop(1,'#d5dbd7'); c.fillStyle=g; c.fillRect(x,58,152,138); c.fillStyle='#7b817d'; c.fillRect(x+73,58,6,138); c.fillRect(x,116,152,4); }
+  // сағат пен тақташа
+  c.fillStyle='#e6e9e6'; c.beginPath(); c.arc(560,88,30,0,7); c.fill(); c.lineWidth=5; c.strokeStyle='#4b514d'; c.stroke();
+  c.fillStyle='#646b66'; rr(c,650,56,170,104,4); c.fill(); c.fillStyle='#dfe3df'; for(const [x,y,w,h] of [[662,68,44,54],[714,68,44,36],[766,68,42,54],[714,110,44,38],[662,128,44,22]]) c.fillRect(x,y,w,h);
+  c.fillStyle='#7f8682'; c.fillRect(0,296,1280,7);
+}
+function wallClock(c){ const s=lesson||!ready?sim:0, m=(s/60)%60, h=9+s/3600; c.strokeStyle='#2c302e'; c.lineCap='round'; for(const [a,l,w] of [[m/60,21,3],[h/12,14,4]]){ c.lineWidth=w; c.beginPath(); c.moveTo(560,88); c.lineTo(560+Math.sin(a*6.2832)*l,88-Math.cos(a*6.2832)*l); c.stroke(); } }
+function desk(c,r,i){
+  const {y,w}=r, d=w*.17, H=(i===2?60:w*.86), x0=i===0?196:(i===1?60:-10), x1=i===0?1240:1290;
+  c.fillStyle='rgba(0,0,0,.28)'; c.fillRect(x0,y+d,x1-x0,H+10);
+  let g=c.createLinearGradient(0,y+d,0,y+d+H); g.addColorStop(0,'#6b6f6b'); g.addColorStop(1,'#515551'); c.fillStyle=g; c.fillRect(x0,y+d,x1-x0,H);
+  c.strokeStyle='rgba(0,0,0,.22)'; c.lineWidth=2; for(let x=x0+230;x<x1;x+=260){ c.beginPath(); c.moveTo(x,y+d); c.lineTo(x,y+d+H); c.stroke(); }
+  g=c.createLinearGradient(0,y-d*.5,0,y+d); g.addColorStop(0,'#a6aba6'); g.addColorStop(1,'#c9cdc8'); c.fillStyle=g; c.fillRect(x0,y-d*.5,x1-x0,d*1.5); c.fillStyle='#e0e3df'; c.fillRect(x0,y+d-3,x1-x0,3);
+}
+function person(c,o,now){
+  const [p,ri,sx,at]=o.c, r=ROWS[ri], w=r.w, h=w*1.217, t=sim/SPEED-at, W=at<0?1:Math.min(1,Math.max(0,t/3.6)); if(at>=0&&t<0) return;
+  const walk=W<1, e=W*W*(3-2*W), bob=walk?Math.abs(Math.sin(t*7))*w*.05:Math.sin(now/1700+p*2)*w*.012, x=walk?-110+(sx+110)*e:sx+Math.sin(now/2300+p)*w*.02, top=r.y-w*.58-h+(walk?-w*.18:0)-bob;
+  const ny=top+h*.93, sh=w*1.02, tone=TONE[p%12];
+  c.save(); let g=c.createLinearGradient(x-sh,0,x+sh,0); g.addColorStop(0,'rgba(0,0,0,.42)'); g.addColorStop(.35,'rgba(255,255,255,.1)'); g.addColorStop(.7,'rgba(0,0,0,.04)'); g.addColorStop(1,'rgba(0,0,0,.42)');
+  c.fillStyle='#8c908c'; c.fillRect(x-w*.2,ny-w*.12,w*.4,w*.3);
+  c.beginPath(); c.moveTo(x-w*.22,ny+w*.02); c.bezierCurveTo(x-w*.5,ny+w*.13,x-sh*.86,ny+w*.12,x-sh*.93,ny+w*.46); c.lineTo(x-sh,r.y+w); c.lineTo(x+sh,r.y+w); c.lineTo(x+sh*.93,ny+w*.46); c.bezierCurveTo(x+sh*.86,ny+w*.12,x+w*.5,ny+w*.13,x+w*.22,ny+w*.02); c.quadraticCurveTo(x,ny+w*.22,x-w*.22,ny+w*.02); c.fillStyle=tone; c.fill(); c.fillStyle=g; c.fill();
+  c.strokeStyle='rgba(0,0,0,.25)'; c.lineWidth=w*.02; for(const s of [-1,1]){ c.beginPath(); c.moveTo(x+s*w*.62,ny+w*.42); c.lineTo(x+s*w*.6,r.y); c.stroke(); }
+  c.strokeStyle=p%3?'rgba(255,255,255,.28)':'rgba(0,0,0,.3)'; c.lineWidth=w*.035; c.beginPath(); c.moveTo(x-w*.24,ny+w*.03); c.quadraticCurveTo(x,ny+w*.27,x+w*.24,ny+w*.03); c.stroke();
+  const L=heads[p], k=Math.floor(now/2400+p*.37)%L.length, im=L[k]; c.imageSmoothingQuality='high'; c.drawImage(im.im,x-w*im.cx,top,w,h); c.restore();
+  o.seated=!walk;
+}
+function things(c,o){ const [p,ri,x]=o.c, r=ROWS[ri], w=r.w; if(!o.seated) return; if(p%3===1){ c.fillStyle='#43484a'; rr(c,x-w*.46,r.y-w*.2,w*.92,w*.31,4); c.fill(); c.fillStyle='#5c6264'; rr(c,x-w*.43,r.y-w*.17,w*.86,w*.25,3); c.fill(); c.fillStyle='#8b9192'; c.beginPath(); c.arc(x,r.y-w*.04,w*.035,0,7); c.fill(); } else { c.fillStyle='#eef0ed'; c.beginPath(); c.moveTo(x-w*.32,r.y-w*.04); c.lineTo(x+w*.28,r.y-w*.06); c.lineTo(x+w*.36,r.y+w*.12); c.lineTo(x-w*.38,r.y+w*.13); c.fill(); c.strokeStyle='#a9aeaa'; c.lineWidth=1.5; for(let i=0;i<3;i++){ c.beginPath(); c.moveTo(x-w*.25,r.y+i*w*.035); c.lineTo(x+w*.22,r.y+i*w*.035-1); c.stroke(); } } }
+const actors=CAST.map(c=>({c,seated:c[3]<0}));
+function scene(now){ rx.drawImage(hall,0,0); wallClock(rx); ROWS.forEach((r,i)=>{ const A=actors.filter(o=>o.c[1]===i); if(lesson||mode==='A'&&!lesson&&ended) { for(const o of A) if(!o.seated) person(rx,o,now); for(const o of A) if(o.seated) person(rx,o,now); } desk(rx,r,i); if(lesson||ended) for(const o of A) things(rx,o); });
+  rx.globalAlpha=.09; const gx=(now*7|0)%200, gy=(now*13|0)%200; rx.drawImage(grain,-gx,-gy); rx.globalAlpha=1;
+  rx.globalCompositeOperation='multiply'; rx.fillStyle='#d9e3de'; rx.fillRect(0,0,1280,720); rx.globalCompositeOperation='source-over'; rx.globalAlpha=.08; rx.drawImage(scan,0,0); rx.globalAlpha=1;
+  const g=rx.createRadialGradient(640,360,380,640,360,800); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,.42)'); rx.fillStyle=g; rx.fillRect(0,0,1280,720); }
+/* ---------- камера көрінісі мен рамкалар ---------- */
+let src=null, ended=false, lastT=0, sel=null;
+function frame(now){
+  const dt=Math.min(.1,(now-lastT)/1000); lastT=now;
+  if(mode==='A'&&hall&&ready&&!connected){ rx.fillStyle='#101412'; rx.fillRect(0,0,1280,720); rx.globalAlpha=.5; rx.drawImage(grain,-(Math.random()*200|0),-(Math.random()*200|0)); rx.globalAlpha=1; }
+  else if(mode==='A'&&hall&&ready){ if(running&&!paused) sim+=dt*SPEED; if(!paused) sceneNow+=dt*1000; scene(sceneNow); }
+  if(mode==='B'){ if(src){ const w=src.videoWidth||src.naturalWidth, h=src.videoHeight||src.naturalHeight; if(w){ const k=Math.min(1,1280/Math.max(w,h)), W=Math.round(w*k), H=Math.round(h*k); if(raw.width!==W||raw.height!==H){ raw.width=W; raw.height=H; } rx.drawImage(src,0,0,W,H); } } else { rx.fillStyle='#0b120d'; rx.fillRect(0,0,raw.width,raw.height); } }
+  if(view.width!==raw.width||view.height!==raw.height){ view.width=raw.width; view.height=raw.height; }
+  vx.drawImage(raw,0,0); overlay(now);
+  const c=mode==='A'?`${p2(9+Math.floor(sim/3600))}:${p2(Math.floor(sim/60)%60)}`:`${p2(new Date().getHours())}:${p2(new Date().getMinutes())}`; if($('clock').textContent!==c) $('clock').textContent=c;
+  requestAnimationFrame(frame);
+}
+let sceneNow=0;
+function overlay(now){
+  const R=view.getBoundingClientRect(), s=Math.max(view.width/1280,12/16/Math.min(R.width/view.width,R.height/view.height));
+  if(mode==='A'&&ready) hud(now,s);
+  if(mode==='B'&&startB&&src&&!doneB) timerB(s);
+  for(const t of tracks){ if(t.miss||now-t.seen>1600) continue; const [x,y,w,h]=t.box; let col,txt;
+    if(t.sid){ const n=info[t.sid]?.name||''; if(mode==='B'&&!startB){ col='#7cc4ff'; txt=`${n}  ${num(t.sim)}`; } else if(t.done){ const st=t.st; col=st==='late'?'#f5b13d':'#4ade80'; txt=`${n}  ${num(t.sim)}`; } else { col='#fde047'; txt=`${n}  ${Math.min(t.hits.length,NEED)}/${NEED}`; } }
+    else if(t.sim===undefined){ col='#e5e7eb'; txt=''; } else { col='#f87171'; txt=`${mode==='B'&&t.lbl?t.lbl:'Белгісіз'}  ${num(Math.max(0,t.sim))}`; }
+    vx.lineWidth=(t===sel?6:3)*s; vx.strokeStyle=col; vx.beginPath(); vx.roundRect(x,y,w,h,6*s); vx.stroke();
+    if(txt){ vx.font=`700 ${Math.max(13,16*s)}px "Segoe UI",system-ui,sans-serif`; const tw=vx.measureText(txt).width+12*s, th=23*s; const bx=Math.min(Math.max(2,x+w/2-tw/2),view.width-tw-2), by=Math.max(0,y-th-3*s); vx.fillStyle=col; vx.beginPath(); vx.roundRect(bx,by,tw,th,5*s); vx.fill(); vx.fillStyle='#0c160f'; vx.fillText(txt,bx+6*s,by+17*s); } }
+}
+function hud(now,s){ const f=Math.round(16*s), pad=9*s, H=f+11*s, W=view.width, Hh=view.height, m=12*s; vx.font=`600 ${f}px ${MONO}`;
+  const box=(t,x,y,right,col)=>{ const w=vx.measureText(t).width+2*pad, X=right?x-w:x; vx.fillStyle='rgba(0,0,0,.58)'; vx.fillRect(X,y,w,H); vx.fillStyle=col||'#f2f5f3'; vx.fillText(t,X+pad,y+H-8*s); return X; };
+  if(!connected){ box(`${CAM}   СИГНАЛ ЖОҚ`,m,m,false,'#f87171'); return; }
+  box(`${CAM}   АТУ, 204 аудитория`,m,m); const X=box(stampSim(),W-m,m,true);
+  const on=Math.floor(now/700)%2===0; box((on?'● ':'  ')+'REC',X-6*s,m,true,'#ff5b5b');
+  box(`IP ${IP}   H.264   1280×720   25 fps`,m,Hh-m-H,false,'#cdd6d1'); box(running&&!paused?'Бетті тану: ҚОСУЛЫ':'Бетті тану: күтуде',W-m,Hh-m-H,true,running&&!paused?'#6fe39a':'#fde68a'); }
+function timerB(s){ const e=Date.now()-startB, L=lateMs(), o=e>=L; if(o!==lateOn){ lateOn=o; kpi(); table(); }
+  const t=v=>`${p2(Math.floor(v/60000))}:${p2(Math.floor(v/1000)%60)}`, f=Math.round(17*s), pad=10*s, H=f+12*s, m=12*s; vx.font=`700 ${f}px ${MONO}`;
+  const txt=o?`КЕШІГУ УАҚЫТЫ  +${t(e-L)}   (сабақ ${hm(startB)})`:`Сабақ ${hm(startB)}-де басталды   ${t(e)} / ${t(L)}`, w=vx.measureText(txt).width+2*pad;
+  vx.fillStyle=o?'rgba(194,85,10,.92)':'rgba(10,40,22,.8)'; vx.fillRect(m,m,w,H); vx.fillStyle='#fff'; vx.fillText(txt,m+pad,m+H-8*s); }
+const stampSim=()=>{ const s=Math.floor(sim); return `${D} ${p2(9+Math.floor(s/3600))}:${p2(Math.floor(s/60)%60)}:${p2(s%60)}`; };
+/* ---------- тану циклі ---------- */
+let wk, pend={}, seq=0, cyc=0;
+function ask(m,tr){ return new Promise((res,rej)=>{ m.id=++seq; pend[m.id]={res,rej}; wk.postMessage(m,tr); }); }
+function onmsg(e){ const m=e.data; if(m.t==='ready'){ pend.init.res(); return; } if(m.t==='boxes'){ if(m.id===cur) boxes(m.faces); return; } if(m.t==='face'){ if(cur) face(m); return; } const q=m.id?pend[m.id]:pend.init; if(m.id) delete pend[m.id]; m.t==='error'?q.rej(new Error(m.msg)):q.res(m); }
+let cur=0;
+function near(b){ let best=null,bd=1; for(const t of tracks){ const d=Math.hypot(t.box[0]+t.box[2]/2-b[0]-b[2]/2,t.box[1]+t.box[3]/2-b[1]-b[3]/2)/Math.max(b[2],t.box[2]); if(d<bd&&d<.9){bd=d;best=t;} } return best; }
+function boxes(fs){ const now=performance.now(), used=new Set(); for(const f of fs){ let t=near(f.box); if(!t||used.has(t)){ t={box:f.box,hits:[],id:++seq}; tracks.push(t); } used.add(t); t.box=f.box; t.seen=now; t.miss=false; } for(const t of tracks) if(!used.has(t)) t.miss=true; tracks=tracks.filter(t=>now-t.seen<2500); }
+function match(v,G){ let a=[-1,null],b=-1; for(const s of G){ let m=-1; for(const e of s.vecs){ let d=0; for(let i=0;i<128;i++) d+=e[i]*v[i]; if(d>m) m=d; } if(m>a[0]){ b=a[0]; a=[m,s.id]; } else if(m>b) b=m; } return {sim:a[0],second:b,id:a[0]>=T&&a[0]-b>=MG?a[1]:null}; }
+function crop(b){ const c=document.createElement('canvas'); c.width=c.height=76; const s=Math.max(b[2],b[3])*1.25; c.getContext('2d').drawImage(raw,b[0]+b[2]/2-s/2,b[1]+b[3]/2-s/2,s,s,0,0,76,76); return c; }
+function face(m){
+  const t=near(m.box); if(!t) return; const now=performance.now(), r=match(m.vec,gal[mode]); t.vec=m.vec; t.sim=gal[mode].length?r.sim:0; t.vt=now;
+  if(enroll&&enroll.t===t) return sample(m,t);
+  const ev={crop:crop(m.box),px:m.px,vec:m.vec,sim:t.sim,second:r.second};
+  if(!r.id){ t.sid=null; t.done=false; t.hits=[]; t.unk=(t.unk||0)+1; if(t.unk===4&&lesson&&gal[mode].length){ strangers.add(t.id); show(ev,null); if(mode==='B'&&startB&&!doneB) stranger(m.vec,t); kpi(); } return; }
+  if(t.sid!==r.id){ t.hits=[]; t.done=false; } t.sid=r.id; if(!t.stranger) t.unk=0;
+  const a=info[r.id]; if(a.st){ if(mode==='B'&&r.sim>=.6) adapt(r.id,m.vec,now); t.done=true; t.st=a.st; return; }
+  t.hits.push(now); t.hits=t.hits.filter(h=>now-h<=WIN); if(t.hits.length>=NEED&&lesson&&(mode==='A'?now-lastMark>700:startB&&!doneB)) mark(r.id,ev,t);
+}
+let lastMark=0;
+function mark(sid,ev,t){ lastMark=performance.now();
+  const a=info[sid], at=stamp(), st=mode==='A'?(sim>LATE*60?'late':'present'):(startB&&Date.now()-startB>lateMs()?'late':'present'); a.st=st; a.ev=ev; a.at=at; t.done=true; t.st=st;
+  const id=exec('INSERT INTO attendance(lesson_id,student_id,status,method,score,marked_at) VALUES(?,?,?,?,?,?)',[lesson,sid,st,'face',+ev.sim.toFixed(3),at],true);
+  log('attendance.face',`${a.name}: ${st}`); flash=id; if(tab!=='attendance'&&tab!=='sql') setTab('attendance'); else table(); kpi(); show(ev,a); fly(t.box,a.name,id);
+}
+function fly(b,name,id){ const R=view.getBoundingClientRect(), k=Math.min(R.width/view.width,R.height/view.height), ox=R.left+(R.width-view.width*k)/2, oy=R.top+(R.height-view.height*k)/2, tr=document.querySelector(`tr[data-id="${id}"]`); if(!tr) return; const q=tr.getBoundingClientRect(), d=document.createElement('div'); d.className='fly'; d.textContent=name; document.body.append(d); const x0=ox+(b[0]+b[2]/2)*k-40,y0=oy+b[1]*k; d.animate([{transform:`translate(${x0}px,${y0}px)`,opacity:1},{transform:`translate(${(x0+q.left)/2}px,${Math.min(y0,q.top)-30}px) scale(1.1)`,opacity:1,offset:.5},{transform:`translate(${q.left+30}px,${q.top}px) scale(.9)`,opacity:.2}],{duration:900,easing:'ease-in-out'}).onfinish=()=>d.remove(); d.style.left=d.style.top='0'; }
+async function loop(){
+  for(;;){
+    const on=ready&&(mode==='A'?running&&!paused:src&&raw.width>1&&(src.readyState===undefined||src.readyState>=2));
+    if(!on){ await sleep(80); continue; }
+    try{ const g=gen, bmp=await createImageBitmap(raw), now=performance.now(); cyc++;
+      const skip=tracks.filter(t=>t.done&&now-(t.vt||0)<2500&&t!==sel&&!(enroll&&enroll.t===t)).map(t=>[t.box[0]+t.box[2]/2,t.box[1]+t.box[3]/2]);
+      const q=ask({t:'frame',bmp,skip},[bmp]); cur=seq; const r=await q; cur=0; if(g!==gen) tracks=[]; if(mode==='B') kpi();
+      $(mode==='A'?'stA':'stB').textContent=`Кадрда ${r.n} бет, ${Math.round(r.ms)} мс`;
+    }catch(e){ console.error(e); await sleep(300); }
+    await sleep(60);
+  }
+}
+/* ---------- қадамдар жолағы ---------- */
+function clearPipe(){ for(const i of ['p1','p2','p3']){ const c=$(i); c.getContext('2d').clearRect(0,0,c.width,c.height); } $('p4').textContent=$('p5').textContent='–'; $('p4').style.color=$('p5').style.color=''; $('p4s').textContent='шек 0,428'; $('p5s').textContent='3 кадрда расталуы керек'; }
+function show(ev,a,force){ const n=performance.now(); if(!force&&n-pipeT<650&&!a) return; pipeT=n;
+  $('p1').getContext('2d').drawImage(ev.crop,0,0); $('p2').getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(ev.px),112,112),0,0);
+  const c=$('p3').getContext('2d'); c.clearRect(0,0,384,76); const m=Math.max(...ev.vec.map(Math.abs)); ev.vec.forEach((v,i)=>{ c.fillStyle=v>0?'#14532d':'#d9662b'; const h=v/m*36; c.fillRect(i*3,h>0?38-h:38,2,Math.abs(h)); });
+  $('p4').textContent=num(Math.max(0,ev.sim)); const ok=ev.sim>=T; $('p4').style.color=ok?'var(--ok)':'var(--bad)'; $('p4s').textContent=ok?`≥ шек 0,428${ev.second>-1?`; екінші орын ${num(Math.max(0,ev.second))}`:''}`:'шек 0,428-ге жетпеді';
+  $('p5').textContent=a?`${a.name}: ${KZ[a.st]}`:'Белгісіз адам'; $('p5').style.color=a?(a.st==='late'?'var(--warn)':'var(--ok)'):'var(--bad)'; $('p5s').textContent=a?`базаға жазылды, ${a.at.slice(11)}`:(mode==='B'&&startB&&!doneB?'тізімге «Бөтен» болып жазылды':'журналға жазылмады'); }
+/* ---------- база панелі ---------- */
+const TABS=['attendance','students','strangers','embeddings','lessons','audit_log','sql'];
+function tabs(){ $('tabs').innerHTML=TABS.map(t=>`<button role="tab" aria-selected="${t===tab}" data-t="${t}">${t==='sql'?'SQL':t}</button>`).join(''); }
+function setTab(t){ tab=t; tabs(); $('q').hidden=t!=='sql'; if(t==='sql'){ $('tw').innerHTML='<div class="empty">Дайын сұрауды таңдаңыз не өзіңіз SELECT жазыңыз.</div>'; } else table(); }
+function table(){ if(!db||tab==='sql') return; let h='',L=lessons[mode];
+  if(tab==='attendance'){ const r=L?rows('SELECT a.id,a.student_id sid,s.full_name n,a.status,a.method,a.score,a.marked_at FROM attendance a JOIN students s ON s.id=a.student_id WHERE a.lesson_id=? ORDER BY a.id DESC',[L]):[];
+    const wt=mode==='B'&&L&&startB&&!doneB?roster.B.filter(i=>!info[i].st).map(i=>`<tr class="wt"><td>–<td>${esc(info[i].name)}<td><span class="${lateOn?'late':'mute'}">${lateOn?'Кешігуде':'Күтілуде'}</span><td>–<td>–<td>–</tr>`).join(''):'';
+    const sg=mode==='B'&&L?rows('SELECT id,label,seen_at,best_score FROM strangers WHERE lesson_id=? ORDER BY id DESC',[L]).map(x=>`<tr><td>–<td>${esc(x.label)}<td><span class="absent">Бөтен</span> <code>stranger</code><td><code>face</code><td>${num(x.best_score,3)}<td>${x.seen_at.slice(11)}</tr>`).join(''):'';
+    h=r.length||wt||sg?`<table><thead><tr><th>id<th>student<th>status<th>method<th>score<th>marked_at</tr></thead><tbody>${r.map(x=>`<tr data-id="${x.id}" data-s="${x.sid}" class="${x.id===flash?'new':''}"><td>${x.id}<td>${esc(x.n)}<td><span class="${x.status}">${KZ[x.status]}</span> <code>${x.status}</code><td><code>${x.method}</code><td>${x.score===null?'–':num(x.score,3)}<td>${x.marked_at.slice(11)}</tr>`).join('')}${wt}${sg}</tbody></table>`:(mode==='B'&&!startB&&!doneB?'<div class="empty">Түгендеу әлі басталған жоқ. Адамдарды тіркеп, «Түгендеуді бастау» батырмасын басыңыз. Тіркелгендер тізімі «students» бөлімінде.</div>':'<div class="empty">Кесте бос. Камера студентті таныған сәтте осында жаңа жол пайда болады.</div>'); flash=null; }
+  else { const q={students:`SELECT s.id,s.full_name,g.name AS "group",s.student_code,(SELECT COUNT(*) FROM embeddings e WHERE e.student_id=s.id) AS "үлгі",s.consent_at FROM students s JOIN groups g ON g.id=s.group_id WHERE s.id IN (${roster[mode].join(',')||0}) ORDER BY s.id`,embeddings:"SELECT e.id,s.full_name AS student,substr(hex(e.vector),1,22)||'…' AS vector,length(e.vector) AS bytes FROM embeddings e JOIN students s ON s.id=e.student_id ORDER BY e.id DESC",lessons:'SELECT l.id,l.subject,g.name AS "group",l.room,l.camera,l.starts_at,l.status FROM lessons l JOIN groups g ON g.id=l.group_id ORDER BY l.id DESC',audit_log:'SELECT id,action,details,created_at FROM audit_log ORDER BY id DESC LIMIT 200',strangers:`SELECT id,label,seen_at,best_score FROM strangers WHERE lesson_id=${mode==='B'&&lessons.B||0} ORDER BY id`}[tab]; h=grid(rows(q)); }
+  $('tw').innerHTML=h; }
+const grid=r=>r.length?`<table><thead><tr>${Object.keys(r[0]).map(k=>`<th>${esc(k)}`).join('')}</tr></thead><tbody>${r.map(x=>`<tr>${Object.values(x).map(v=>`<td>${v===null?'NULL':esc(v instanceof Uint8Array?`BLOB ${v.length} байт`:v)}`).join('')}</tr>`).join('')}</tbody></table>`:'<div class="empty">Нәтиже бос.</div>';
+function kpi(){ const R=roster[mode].map(i=>info[i]), n=s=>R.filter(a=>a.st===s).length; $('k1').textContent=n('present'); $('k2').textContent=n('late'); $('k3').textContent=R.length-n('present')-n('late'); $('k3s').textContent=R.some(a=>a.st==='absent')?'Жоқ':mode==='B'&&lateOn&&!doneB?'Кешігуде':'Әлі жоқ'; $('k4').textContent=mode==='A'?strangers.size:startB||doneB?sB.length:(gal.B.length?tracks.filter(t=>!t.miss&&!t.sid&&t.sim!==undefined).length:0); }
+let sB=[];
+function stranger(v,t){ const dot=(a,b)=>{ let d=0; for(let i=0;i<128;i++) d+=a[i]*b[i]; return d; }; const k=sB.findIndex(x=>x.vs.some(u=>dot(u,v)>=.5));
+  if(k>=0){ if(sB[k].vs.length<6) sB[k].vs.push(v); t.lbl=sB[k].label; return; }
+  const label=`Бөтен адам №${sB.length+1}`; sB.push({vs:[v],label}); t.lbl=label; exec('INSERT INTO strangers(lesson_id,label,seen_at,best_score) VALUES(?,?,?,?)',[lessons.B,label,stamp(),+Math.max(0,t.sim).toFixed(3)],true); log('stranger.detected',label); table(); }
+const NL='\n', QS=[()=>`SELECT s.full_name, a.status${NL}FROM students s JOIN attendance a ON a.student_id = s.id${NL}WHERE a.status = 'absent' AND a.lesson_id = ${lessons[mode]||1}`,()=>`SELECT s.full_name, a.marked_at${NL}FROM attendance a JOIN students s ON s.id = a.student_id${NL}WHERE a.status = 'late' AND a.lesson_id = ${lessons[mode]||1}`,()=>`SELECT lesson_id, COUNT(*) AS "жазба",${NL}  ROUND(100.0 * SUM(status IN ('present','late')) / COUNT(*), 1) AS "пайыз"${NL}FROM attendance GROUP BY lesson_id`];
+function run(){ const s=$('qt').value.trim().replace(/;$/,''); if(!/^(select|with)\b/i.test(s)){ $('tw').innerHTML='<div class="empty">Мұнда тек SELECT сұрауы орындалады.</div>'; return; } try{ $('tw').innerHTML=grid(rows(s)); }catch(e){ $('tw').innerHTML=`<div class="empty">Қате: ${esc(e.message)}</div>`; } }
+function save(data,name,type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
+/* ---------- сабақ ---------- */
+function over(h,p,b,bar){ $('ov').hidden=!h; if(!h) return; $('ovh').textContent=h; $('ovp').textContent=p; $('ovbar').hidden=!bar; $('ovb').replaceChildren(...(b||[]).map(([t,f,g])=>{ const x=document.createElement('button'); x.textContent=t; x.className=g?'g':'sec'; x.onclick=f; return x; })); }
+function introA(){ connected?over('204 аудиторияның камерасы қосулы','Сабақты бастаңыз. Студенттер келіп отырады, камера әрқайсысын таныған сәтте дерекқорға жаңа жол жазылады.',[['Сабақты бастау',start,1]]):over('204 аудиториядағы IP камера','Жүйе аудиторияның төбесіндегі камераға желі арқылы қосылады. Студенттер келіп отырған кезде камера әрқайсысын таниды, ал танылған сәтте дерекқорға жаңа жол жазылады.',[['Камераға қосылу және сабақты бастау',start,1]]); }
+async function start(){ if(!ready||connecting||running) return;
+  if(!connected){ connecting=true; btns(); const L=[`rtsp://${IP}:554/stream1 мекенжайына қосылу...`,'Камера табылды: '+CAM+', 204 аудитория','Авторизация: сәтті','Бейне ағыны: H.264, 1280×720, 25 кадр/с'];
+    for(let i=0;i<L.length;i++){ over('Аудитория камерасына қосылу',L.slice(0,i+1).join('\n'),null,true); prog(25*(i+1)); await sleep(750); } connected=true; connecting=false; over('Камера қосылды','Бет тану іске қосылуда...',null,false); await sleep(900); } gen++; sim=0; sceneNow=0; tracks=[]; strangers.clear(); ended=false; paused=false; $('pause').textContent='Кідірту'; actors.forEach(o=>o.seated=o.c[3]<0); roster.A.forEach(i=>{ info[i].st=null; });
+  lesson=1; lesson=lessons.A=exec('INSERT INTO lessons(group_id,subject,starts_at,room,camera,late_after_min) VALUES(?,?,?,?,?,?)',[1,'Машиналық оқыту',`${D} 09:00:00`,'204',`${CAM} (${IP})`,LATE],true); log('lesson.open','Машиналық оқыту, ИС 23-11'); running=true; over(null); setTab('attendance'); kpi(); btns(); }
+async function finish(){ if(!running) return; running=false; paused=false; gen++; btns(); setTab('attendance'); const L=lesson; for(const i of roster.A) if(!info[i].st){ info[i].st='absent'; flash=exec('INSERT INTO attendance(lesson_id,student_id,status,method,score,marked_at) VALUES(?,?,?,?,?,?)',[L,i,'absent','auto',null,stamp()],true); table(); await sleep(450); }
+  exec("UPDATE lessons SET status = 'closed' WHERE id = ?",[L],true); log('lesson.close','ИС 23-11'); ended=true; lesson=null; tracks=[]; kpi(); btns(); const n=s=>roster.A.filter(i=>info[i].st===s).length; if(mode==='A') endCard(n); }
+function endCard(n=s=>roster.A.filter(i=>info[i].st===s).length){ over('Сабақ аяқталды',`Келді ${n('present')}, кешікті ${n('late')}, жоқ ${n('absent')}. Келмегендерге «Жоқ» белгісі автоматты қойылды. ${strangers.size?'Бөтен адам базаға жазылған жоқ.':''}`,[['Excel жүктеу',excel,1],['Базаны көру',()=>over(null)],['Қайта бастау',start]]); }
+function btns(){ $('start').disabled=!ready||running||connecting; $('pause').disabled=!running; $('end').disabled=!running; }
+function excel(){ const L=lessons[mode]; if(!L) return; const r=rows('SELECT s.full_name n,g.name g,l.subject sb,a.status st,a.score sc,a.marked_at m FROM attendance a JOIN students s ON s.id=a.student_id JOIN groups g ON g.id=s.group_id JOIN lessons l ON l.id=a.lesson_id WHERE l.id=? ORDER BY s.full_name',[L]), q=v=>`"${String(v).replace(/^([=+\-@])/,"'$1").replace(/"/g,'""')}"`; save('﻿'+[['Студент','Топ','Пән','Күйі','Ұқсастық','Уақыты'],...r.map(x=>[x.n,x.g,x.sb,KZ[x.st],x.sc===null?'':num(x.sc,3),x.m])].map(a=>a.map(q).join(';')).join('\r\n'),`qatysu_${D}.csv`,'text/csv'); }
+/* ---------- тірі камера ---------- */
+let stream=null, enroll=null;
+function openB(){ if(!lessons.B){ const g=rows('SELECT id FROM groups WHERE name=?',['ИС 23-11'])[0]?.id||exec('INSERT INTO groups(name) VALUES(?)',['ИС 23-11']); lessons.B=exec('INSERT INTO lessons(group_id,subject,starts_at,room) VALUES(?,?,?,?)',[g,'Камерамен түгендеу',stamp(),'камера'],true); info.gB=g; } lesson=lessons.B; }
+function stopB(){ stream?.getTracks().forEach(t=>t.stop()); stream=null; if(src&&src.pause) src.pause(); src=null; tracks=[]; sel=null; enroll=null; gen++; $('camOff').disabled=true; $('reg').disabled=false; $('stB').textContent=''; }
+function msg(t,c=''){ $('enm').textContent=t; $('enm').className=c; }
+function introB(){ over('Жүйені камерамен тексеру','Адамдарды камераның алдында немесе фотодан тіркеңіз. Камера тіркелгендерді танып, базаға жазады, ал қалғандарын «Белгісіз» деп көрсетеді. Бет үлгісі ешқайда жіберілмейді, тек осы браузерде шифрланып сақталады. Өшіру үшін «Тазалау» батырмасын басыңыз.',[['Камераны қосу',camera,1]]); }
+async function camera(){ if(!ready) return; stopB(); if(!navigator.mediaDevices){ over('Камера бұл браузерде ашылмады','Файлды Chrome немесе Edge браузерімен ашып көріңіз.',[['Жабу',()=>over(null)]]); return; }
+  try{ stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false}); if(mode!=='B'){ stream.getTracks().forEach(t=>t.stop()); stream=null; return; } const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.srcObject=stream; await v.play(); live(v); }
+  catch(e){ const t={NotAllowedError:'Браузер рұқсат сұрағанда «Рұқсат ету» батырмасын басыңыз. Рұқсат бұрын жабылған болса, мекенжай жолының сол жағындағы белгіден ашыңыз.',NotFoundError:'Компьютерге камера қосылмаған. Камераны жалғап, қайта көріңіз.',NotReadableError:'Камераны басқа бағдарлама (Zoom, Teams) қолданып тұр. Соны жауып, қайта көріңіз.'}[e.name]||e.message; over('Камера ашылмады',t,[['Қайта көру',camera,1],['Жабу',()=>over(null)]]); } }
+let startB=null, lateOn=false, doneB=false; const lateMs=()=>Math.max(0,+$('lateMin').value||0)*60000, hm=t=>{ const d=new Date(t); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+function beginB(){ startB=Date.now(); lateOn=false; doneB=false; exec('UPDATE lessons SET starts_at = ?, late_after_min = ? WHERE id = ?',[stamp(),Math.round(lateMs()/60000),lessons.B],true); }
+function live(s){ openB(); src=s; gen++; tracks=[]; over(null); $('camOff').disabled=false; $('reg').disabled=false; msg(startB&&!doneB?`Түгендеу жүріп жатыр (${hm(startB)}-де басталды).`:'Камера қосулы. Адамдарды тіркеңіз, дайын болғанда «Түгендеуді бастау» батырмасын басыңыз. Оған дейін журналға ештеңе жазылмайды.'); setTab('attendance'); kpi(); }
+const NS=5, STEP=['Камераға тура қараңыз','Басыңызды сәл солға бұрыңыз','Енді сәл оңға бұрыңыз','Сәл жоғары қараңыз','Қайта тура қараңыз'];
+function agree(){ if($('ok').checked) return true; const n=$('nm').value.trim(); if(confirm(`${n?n+' ':'Бұл адам '}бет үлгісін осы көрсетілімде қолдануға келісті ме?`)){ $('ok').checked=true; return true; } return false; }
+function startEnroll(e){ e.preventDefault(); if(!ready||enroll) return; if(!src){ if(!$('nm').value.trim()) return msg('Алдымен аты-жөнін жазыңыз.','bad'); if(!agree()) return msg('Келісім расталмады. Адамның келісімінсіз тіркеуге болмайды.','bad'); msg('Камера қосылуда, камераға тура қараңыз...'); camera().then(()=>setTimeout(()=>{ if(src) startEnroll({preventDefault(){}}); },2200)); return; } const n=$('nm').value.trim(), now=performance.now(), A=tracks.filter(t=>!t.miss&&now-t.seen<1500), t=sel&&A.includes(sel)?sel:A.sort((a,b)=>(!!a.sid-!!b.sid)||b.box[2]-a.box[2])[0];
+  if(!t) return msg('Кадрда бет көрінбейді. Камераға тура қараңыз.','bad'); if(t.box[2]<55) return msg('Бет тым кішкентай. Камераға жақындаңыз.','bad');
+  if(t.sid){ const k=info[t.sid].name; if(n&&n.toLowerCase()!==k.toLowerCase()) return msg(`Жүйе бұл адамды «${k}» деп таныды. Оған қосымша үлгі қосу үшін аты-жөні өрісін бос қалдырып, «Тіркеу» батырмасын басыңыз.`,'bad'); return begin({t,n:k,add:t.sid}); }
+  if(!n) return msg('Алдымен аты-жөнін жазыңыз.','bad'); if(!agree()) return msg('Келісім расталмады. Адамның келісімінсіз тіркеуге болмайды.','bad'); begin({t,n}); }
+function begin(E){ E.v=[]; E.last=0; enroll=E; $('reg').disabled=false; msg(`${STEP[0]}: 0/${NS}`); setTimeout(()=>{ if(enroll===E){ enroll=null; $('reg').disabled=false; msg('Бет кадрдан шығып кетті. Қайта тіркеңіз.','bad'); } },15000); }
+function sample(m,t){ const n=performance.now(); if(n-enroll.last<650) return; enroll.last=n; enroll.v.push(m.vec); if(enroll.v.length<NS) return msg(`${STEP[enroll.v.length]}: ${enroll.v.length}/${NS}`); const E=enroll; enroll=null; sel=null; E.add?addMore(E.add,E.v):addStudent(E.n,E.v); }
+async function addMore(id,v,q){ const g=gal.B.find(x=>x.id===id); for(const x of v){ await saveVec(id,x); g.vecs.push(x); } log('embedding.add',info[id].name); if(q){ table(); return; } $('nm').value=''; $('reg').disabled=false; msg(`${info[id].name}: тағы ${v.length} үлгі қосылды, барлығы ${g.vecs.length}. Енді басқа түрде де танылады.`,'good'); table(); }
+function adapt(id,v,now){ const g=gal.B.find(x=>x.id===id); if(!g||g.vecs.length>=20||now-(g.at||0)<3000) return; let b=-1; for(const e of g.vecs){ let d=0; for(let i=0;i<128;i++) d+=e[i]*v[i]; if(d>b) b=d; } if(b>.85) return; g.at=now; g.vecs.push(v); saveVec(id,v); log('embedding.adapt',`${info[id].name}: жаңа түрі қосылды (ұқсастық ${num(b)})`); if(tab==='embeddings'||tab==='audit_log') table(); }
+async function addStudent(n,v,q){ let id=roster.B.find(i=>info[i].name.toLowerCase()===n.toLowerCase()&&!gal.B.some(x=>x.id===i)); if(id){ exec('UPDATE students SET consent_at = ? WHERE id = ?',[stamp(),id],true); n=info[id].name; } else { id=exec('INSERT INTO students(group_id,student_code,full_name,consent_at) VALUES(?,?,?,?)',[info.gB,'IS2311-'+p2(roster.B.length+1),n,stamp()],true); info[id]={name:n,st:null}; roster.B.push(id); } for(const x of v) await saveVec(id,x); gal.B.push({id,vecs:v}); tracks.forEach(t=>{ if(!t.sid) t.unk=0; }); log('student.enroll',n); if(q){ kpi(); table(); return id; } $('nm').value=''; $('ok').checked=false; $('reg').disabled=false; msg(startB&&!doneB?`${n} тіркелді. Енді жүйе оны танып, базаға жазады.`:`${n} тіркелді. Келесі адамды тіркеңіз немесе «Түгендеуді бастау» батырмасын басыңыз.`,'good'); kpi(); table(); }
+/* ---------- фотодан тіркеу және тізім ---------- */
+const VAR=[[0,0,1],[1,0,1],[0,7,1],[0,-7,1],[0,0,.78],[0,0,1.22]];   // [айна, бұрыш°, жарық]
+async function photoVecs(im){ const k=Math.min(1,900/Math.max(im.width,im.height)), w=im.width*k, h=im.height*k, P=Math.round(Math.max(w,h)*.15), out=[];
+  for(const [fl,rot,br] of VAR){ const c=document.createElement('canvas'); c.width=w+2*P; c.height=h+2*P; const q=c.getContext('2d'); q.fillStyle='#777'; q.fillRect(0,0,c.width,c.height); q.filter=`brightness(${br})`; q.translate(c.width/2,c.height/2); q.rotate(rot*Math.PI/180); if(fl) q.scale(-1,1); q.imageSmoothingQuality='high'; q.drawImage(im,-w/2,-h/2,w,h);
+    const bmp=await createImageBitmap(c), r=await ask({t:'enroll',bmp,thr:.6},[bmp]); if(r.vec) out.push(r.vec); if(!out.length) break; }
+  return out; }
+$('ph').onchange=async e=>{ const fs=[...e.target.files]; e.target.value=''; if(!fs.length||!ready) return; if(!agree()) return msg('Келісім расталмады. Адамның келісімінсіз тіркеуге болмайды.','bad'); const typed=$('nm').value.trim();
+  openB(); let ok=0; const bad=[];
+  for(const [i,f] of fs.entries()){ const n=fs.length===1&&typed?typed.slice(0,40):f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim().slice(0,40)||'Студент'; msg(`Фотодан тіркелуде: ${n} (${i+1}/${fs.length})`);
+    try{ const im=await createImageBitmap(f), v=await photoVecs(im); im.close(); if(!v.length){ bad.push(`${n}: бет табылмады`); continue; }
+      const m=match(v[0],gal.B); if(m.id&&info[m.id].name.toLowerCase()!==n.toLowerCase()){ bad.push(`${n}: ол «${info[m.id].name}» деп танылды`); continue; }
+      if(m.id) await addMore(m.id,v,1); else { const ex=roster.B.find(j=>info[j].name.toLowerCase()===n.toLowerCase()&&gal.B.some(g=>g.id===j)); ex?await addMore(ex,v,1):await addStudent(n,v,1); } ok++;
+    }catch(err){ bad.push(`${n}: файл ашылмады`); } }
+  tracks.forEach(t=>{ if(!t.sid) t.unk=0; }); $('ok').checked=false; if(ok) $('nm').value='';
+  msg(`Фотодан тіркелді: ${ok}.`+(bad.length?` Өтпегені: ${bad.join('; ')}.`:'')+(src?'':' Енді камераны қосыңыз: тіркелгендер танылады, қалғандары «Белгісіз» болады.'),bad.length?'bad':'good'); };
+$('sv').onclick=()=>{ if(!gal.B.length) return msg('Әлі ешкім тіркелмеген.','bad'); save(JSON.stringify({v:1,people:gal.B.map(g=>({name:info[g.id].name,vecs:g.vecs.map(x=>Array.from(x,q=>+q.toFixed(5)))}))}),'qatysu_tizim.json','application/json'); msg(`${gal.B.length} адамның тізімі сақталды. Келесі жолы «Тізімді ашу» батырмасымен бірден жүктейсіз. Файлда бет үлгілері бар, оны басқаларға бермеңіз.`,'good'); };
+$('ld').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f||!ready) return;
+  try{ const d=JSON.parse(await f.text()); if(!Array.isArray(d.people)) throw 0; openB(); let k=0;
+    for(const p of d.people){ const v=(p.vecs||[]).filter(a=>Array.isArray(a)&&a.length===128).map(a=>Float32Array.from(a)), n=String(p.name||'').slice(0,40); if(!v.length||!n||roster.B.some(j=>info[j].name===n&&gal.B.some(g=>g.id===j))) continue; await addStudent(n,v,1); k++; }
+    tracks.forEach(t=>{ if(!t.sid) t.unk=0; }); msg(`Тізімнен ${k} адам жүктелді.`+(src?'':' Енді камераны қосыңыз.'),'good'); }
+  catch(err){ msg('Бұл файл ашылмады. «Тізімді сақтау» арқылы жасалған .json файлын таңдаңыз.','bad'); } };
+let busyB=false;
+async function finishB(){ if(busyB) return; if(!roster.B.length) return msg('Алдымен адамдарды тіркеңіз.','bad'); const L=lessons.B; if(rows("SELECT status FROM lessons WHERE id=?",[L])[0].status==='closed') return newB();
+  busyB=true; $('finB').disabled=true; setTab('attendance'); const no=[];
+  for(const i of roster.B) if(!info[i].st){ info[i].st='absent'; no.push(info[i].name); flash=exec('INSERT INTO attendance(lesson_id,student_id,status,method,score,marked_at) VALUES(?,?,?,?,?,?)',[L,i,'absent','auto',null,stamp()],true); table(); kpi(); await sleep(450); }
+  doneB=true; exec("UPDATE lessons SET status = 'closed' WHERE id = ?",[L],true); log('lesson.close','Камерамен тексеру'); kpi(); table(); busyB=false; $('finB').disabled=false; setFin();
+  const yes=roster.B.filter(i=>info[i].st==='present').map(i=>info[i].name), lt=roster.B.filter(i=>info[i].st==='late').map(i=>info[i].name);
+  over('Түгендеу аяқталды',`Келді (${yes.length}): ${yes.join(', ')||'ешкім'}.\nКешікті (${lt.length}): ${lt.join(', ')||'ешкім'}.\nЖоқ (${no.length}): ${no.join(', ')||'ешкім'}.\nБөтен адам: ${sB.length}.\nКамерада көрінбегендерге «Жоқ» белгісі базаға автоматты жазылды.`,[['Excel жүктеу',excel,1],['Базаны көру',()=>over(null)],['Жаңа түгендеу',newB]]); }
+function newB(){ const g=rows('SELECT group_id g FROM lessons WHERE id=?',[lessons.B])[0].g; lesson=lessons.B=exec('INSERT INTO lessons(group_id,subject,starts_at,room) VALUES(?,?,?,?)',[g,'Камерамен тексеру',stamp(),'камера'],true); roster.B.forEach(i=>info[i].st=null); tracks=[]; startB=null; doneB=false; lateOn=false; strangers.clear(); sB=[]; setFin(); over(null); kpi(); setTab('attendance'); msg('Жаңа түгендеу дайын. Керек болса, тағы адам тіркеп, «Түгендеуді бастау» батырмасын басыңыз.','good'); }
+function setFin(){ $('finB').textContent=!startB&&!doneB?'Түгендеуді бастау':!doneB?'Түгендеуді аяқтау':'Жаңа түгендеу'; $('finB').className=!startB&&!doneB?'':'sec'; }
+function startRun(){ if(!roster.B.length) return msg('Алдымен кемінде бір адамды тіркеңіз.','bad'); if(!src) return msg('Алдымен «Камераны қосу» батырмасын басыңыз.','bad'); if(enroll) return;
+  beginB(); tracks.forEach(t=>{ t.hits=[]; t.done=false; if(!t.sid) t.unk=0; }); setFin(); kpi(); table(); msg(`Түгендеу ${hm(startB)}-де басталды. ${hm(startB+lateMs())}-тен кейін танылғандар «Кешікті» болады. Тіркелмегендер «Белгісіз» болып шығады.`,'good'); }
+$('clr').onclick=async()=>{ if(!confirm('Барлық тіркелген адамдар, бет үлгілері және журнал осы компьютерден толық өшіріледі. Жалғастырасыз ба?')) return; persistOn=false; clearTimeout(saveT); try{ await idb.clear(); }catch(e){} location.reload(); };
+$('lateMin').onchange=persist;
+$('finB').onclick=()=>!startB&&!doneB?startRun():finishB();
+/* ---------- режим ---------- */
+function setMode(m){ if(m===mode) return; if(mode==='B') stopB(); if(mode==='A'&&running){ paused=true; $('pause').textContent='Жалғастыру'; } mode=m; gen++; tracks=[]; strangers.clear(); if(m==='A'){ raw.width=1280; raw.height=720; } clearPipe(); lesson=m==='A'?(running?lessons.A:null):lessons.B; $('mA').setAttribute('aria-pressed',m==='A'); $('mB').setAttribute('aria-pressed',m==='B'); $('ctlA').hidden=m!=='A'; $('ctlB').hidden=$('enr').hidden=m!=='B'; head(); if(!ready) return; if(m==='B') introB(); else if(running) over(null); else if(ended) endCard(); else introA(); setTab('attendance'); kpi(); }
+function head(){ $('les').innerHTML=mode==='A'?'<b>Машиналық оқыту</b>, ИС 23-11 тобы, 204 аудитория, камера '+CAM:'<b>Камерамен тексеру</b>, нақты уақытта'; $('ft').textContent=mode==='A'?'Виртуалды көрсетілім: аудитория мен IP камера модельденген, беттер AT&T Laboratories Cambridge «The Database of Faces» қорынан, аты-жөндер шартты. Бетті тану мен базаға жазу осы компьютерде нақты орындалады. Сағат 20 есе жылдам жүреді.':'Деректер тек осы браузерде сақталады, интернетке жіберілмейді. «Тазалау» батырмасы бәрін өшіреді.'; }
+$('mA').onclick=()=>setMode('A'); $('mB').onclick=()=>setMode('B'); $('start').onclick=start; $('end').onclick=finish; $('pause').onclick=()=>{ paused=!paused; $('pause').textContent=paused?'Жалғастыру':'Кідірту'; };
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); $('camOn').onclick=camera; $('camOff').onclick=()=>{ stopB(); introB(); }; $('enr').onsubmit=startEnroll;
+$('file').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f||!ready) return; stopB(); const u=URL.createObjectURL(f), bad=()=>msg('Бұл файл ашылмады. MP4 видео не JPG сурет таңдаңыз.','bad'); if(f.type.startsWith('image/')){ const i=new Image(); i.onload=()=>live(i); i.onerror=bad; i.src=u; } else { const v=document.createElement('video'); v.muted=v.loop=v.playsInline=true; v.onerror=bad; v.src=u; v.play().then(()=>live(v)).catch(bad); } };
+view.onclick=e=>{ if(mode!=='B') return; const R=view.getBoundingClientRect(), k=Math.min(R.width/view.width,R.height/view.height), x=(e.clientX-R.left-(R.width-view.width*k)/2)/k, y=(e.clientY-R.top-(R.height-view.height*k)/2)/k; sel=tracks.find(t=>x>=t.box[0]&&x<=t.box[0]+t.box[2]&&y>=t.box[1]&&y<=t.box[1]+t.box[3])||null; if(sel) $('nm').focus(); };
+$('tabs').onclick=e=>{ const t=e.target.dataset.t; if(t&&db) setTab(t); }; $('tw').onclick=e=>{ const r=e.target.closest('tr[data-s]'); if(r){ const a=info[r.dataset.s]; if(a?.ev) show(a.ev,a,true); } };
+$('run').onclick=run; document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ $('qt').value=QS[b.dataset.q](); run(); }); $('dld').onclick=()=>db&&save(db.export(),`qatysu_${D}.db`,'application/vnd.sqlite3'); $('dlx').onclick=()=>db&&excel();
+/* ---------- бастау ---------- */
+const load=(u)=>new Promise((r,j)=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=j; i.src=u; }), prog=p=>{ $('ovbar').firstElementChild.style.width=p+'%'; };
+(async()=>{ head(); tabs(); $('p3').getContext('2d'); requestAnimationFrame(frame);
+  try{
+    await sleep(50); const [swasm,sjs]=[await blob('d-sqlwasm'),await blob('d-sqljs')]; (0,eval)(new TextDecoder().decode(sjs)+';window.initSqlJs=initSqlJs'); const SQL=await initSqlJs({wasmBinary:swasm}); let saved=null, meta=null;
+    try{ key=await idb.get('key'); saved=await idb.get('db'); meta=await idb.get('meta'); persistOn=true; }catch(e){ console.warn('IndexedDB',e); }
+    if(!key){ key=await crypto.subtle.generateKey({name:'AES-GCM',length:128},false,['encrypt','decrypt']); saved=null; if(persistOn) try{ await idb.set('key',key); }catch(e){ persistOn=false; } }
+    let fresh=true; if(saved&&meta&&meta.v===DBV){ try{ db=new SQL.Database(new Uint8Array(saved)); db.exec('PRAGMA foreign_keys=ON'); await restore(meta); fresh=false; }catch(e){ console.warn('restore',e); roster.A=[]; roster.B=[]; gal.A=[]; gal.B=[]; } }
+    if(fresh){ db=new SQL.Database(); db.exec('PRAGMA foreign_keys=ON;'+SCHEMA); } prog(10);
+    const faces=JSON.parse(new TextDecoder().decode(await blob('d-faces'))); for(const p in faces.cut) heads[p]=await Promise.all(faces.cut[p].map(async([b,cx])=>({im:await load('data:image/webp;base64,'+b),cx})));
+    grain=document.createElement('canvas'); grain.width=1480; grain.height=920; const gc=grain.getContext('2d'), gi=gc.createImageData(1480,920); for(let i=0;i<gi.data.length;i+=4){ const v=Math.random()*255; gi.data[i]=gi.data[i+1]=gi.data[i+2]=v; gi.data[i+3]=255; } gc.putImageData(gi,0,0); buildHall(); prog(20);
+    const js=await blob('d-ortjs'), wasm=await blob('d-ortwasm'); prog(35); const sface=await blob('d-sface'), yunet=await blob('d-yunet'); prog(55);
+    wk=new Worker(URL.createObjectURL(new Blob([js,'\n;',$('d-worker').textContent],{type:'text/javascript'}))); wk.onmessage=onmsg; wk.onerror=e=>pend.init.rej(new Error(e.message)); await new Promise((res,rej)=>{ pend.init={res,rej}; wk.postMessage({t:'init',wasm,yunet,sface},[wasm,yunet,sface]); }); prog(65);
+    if(fresh){ $('ovh').textContent='Студенттердің бет үлгілері алынып жатыр'; const g=exec('INSERT INTO groups(name) VALUES(?)',['ИС 23-11']); const K=Object.keys(faces.enroll).map(Number);
+    for(const p of K){ const n='Студент '+p2(p), id=exec('INSERT INTO students(group_id,student_code,full_name,consent_at) VALUES(?,?,?,?)',[g,'IS2311-A'+p2(p),n,stamp()]), vecs=[]; for(const b of faces.enroll[p]){ const im=await load('data:image/png;base64,'+b), c=document.createElement('canvas'); c.width=396; c.height=456; const q=c.getContext('2d'); q.fillStyle='#555'; q.fillRect(0,0,396,456); q.imageSmoothingQuality='high'; q.drawImage(im,60,60,276,336); const bmp=await createImageBitmap(c), r=await ask({t:'enroll',bmp,thr:.6},[bmp]); if(r.vec){ vecs.push(r.vec); await saveVec(id,r.vec); } } info[id]={name:n,st:null}; roster.A.push(id); gal.A.push({id,vecs}); prog(65+35*p/K.length); }
+    db.run('DELETE FROM audit_log'); saveNow(); }
+    else if(roster.B.length) msg(`Алдыңғы деректер қалпына келтірілді: ${roster.B.length} адам тіркелген${startB&&!doneB?', түгендеу жалғасып жатыр':''}.`,'good');
+    if(!persistOn) msg('Бұл браузер деректерді сақтай алмады: бетті жапқанда тіркелгендер өшеді. Файлды Chrome не Edge-де ашыңыз.','bad');
+    ready=true; btns(); kpi(); table(); if(mode==='A') introA(); else introB(); loop();
+  }catch(e){ console.error(e); over('Көрсетілім ашылмады','Файлды жаңартылған Chrome немесе Edge браузерімен ашыңыз. Себебі: '+e.message); }
+})();
+</script></body></html>

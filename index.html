@@ -123,9 +123,9 @@ let view='', scan=null, enroll=null, pick=null;
 function route(){ const h=location.hash.slice(1), v=h==='admin'||h==='oqytushy'?h:''; if(v===view&&view) return; stopAll(); view=v; $('vPick').hidden=!!v; $('vAdmin').hidden=v!=='admin'; $('vTeach').hidden=v!=='oqytushy'; $('out').hidden=!v; $('hd').textContent=v?`${v==='admin'?'Админ':'Оқытушы'}, ${GROUP} тобы`:''; pick=null; if(ready) draw(); else { am('Тану моделі жүктеліп жатыр, күте тұрыңыз...'); over('Тану моделі жүктеліп жатыр, күте тұрыңыз...'); $('run').disabled=true; } }
 function stopAll(){ if(scan) scan.stop=true; scan=null; if(enroll) enroll.stop=true; enroll=null; camOff(); $('ac').hidden=true; const c=$('tcv'); c.width=c.width; over(''); }
 // сайттың жаңа нұсқасы шықса, бет өзі жаңарады (түгендеу мен тіркеу кезінде емес)
-const VER='16';
+const VER='17';
 async function fresher(){ if(!location.protocol.startsWith('http')||scan||enroll||busy) return; try{ const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.text()).trim(); if(!/^\d+$/.test(v)||+v<=+VER||new URLSearchParams(location.search).get('v')===v||scan||enroll||busy) return; location.replace(location.pathname+'?v='+v+location.hash); }catch(e){} }
-fresher(); setInterval(fresher,60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fresher(); });
+setTimeout(fresher,0); setInterval(fresher,60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fresher(); });
 addEventListener('hashchange',route); $('out').onclick=()=>{ location.hash=''; }; document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ location.hash=b.dataset.go; });
 function draw(){ if(!ready) return; if(view==='admin') students(); if(view==='oqytushy') journal(); }
 

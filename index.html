@@ -112,7 +112,7 @@ async function camOn(){ camOff(); if(!navigator.mediaDevices) throw new Error('�
   try{ stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false}); }catch(e){ throw new Error({NotAllowedError:'Камераға рұқсат берілмеген. Мекенжай жолының сол жағындағы белгіден камераға рұқсат беріңіз.',NotFoundError:'Камера табылмады. Камераны жалғап, қайта басыңыз.',NotReadableError:'Камераны басқа бағдарлама (Zoom, Teams) қолданып тұр. Соны жауып, қайта басыңыз.'}[e.name]||'Камера ашылмады: '+e.message); }
   const v=document.createElement('video'); v.muted=v.playsInline=true; v.srcObject=stream; await v.play(); src=v; }
 // тірі камера экранда айнадағыдай көрсетіледі; тануға және файлдарға әсер етпейді
-const mir=()=>!!stream&&stream.getVideoTracks()[0]?.getSettings().facingMode!=='environment';
+const mir=()=>!!stream&&!(/Android|iPhone|iPad/.test(navigator.userAgent)&&stream.getVideoTracks()[0]?.getSettings().facingMode==='environment');
 function put(c,w,h){ c.save(); if(mir()){ c.translate(w,0); c.scale(-1,1); } c.drawImage(src,0,0,w,h); c.restore(); }
 function camOff(){ stream?.getTracks().forEach(t=>t.stop()); stream=null; if(src?.pause) src.pause(); src=null; }
 const grab=document.createElement('canvas'), gx=grab.getContext('2d');
@@ -122,6 +122,10 @@ async function shot(){ const [w,h]=size(); if(!w) return null; grab.width=w; gra
 let view='', scan=null, enroll=null, pick=null;
 function route(){ const h=location.hash.slice(1), v=h==='admin'||h==='oqytushy'?h:''; if(v===view&&view) return; stopAll(); view=v; $('vPick').hidden=!!v; $('vAdmin').hidden=v!=='admin'; $('vTeach').hidden=v!=='oqytushy'; $('out').hidden=!v; $('hd').textContent=v?`${v==='admin'?'Админ':'Оқытушы'}, ${GROUP} тобы`:''; pick=null; if(ready) draw(); else { am('Тану моделі жүктеліп жатыр, күте тұрыңыз...'); over('Тану моделі жүктеліп жатыр, күте тұрыңыз...'); $('run').disabled=true; } }
 function stopAll(){ if(scan) scan.stop=true; scan=null; if(enroll) enroll.stop=true; enroll=null; camOff(); $('ac').hidden=true; const c=$('tcv'); c.width=c.width; over(''); }
+// сайттың жаңа нұсқасы шықса, бет өзі жаңарады (түгендеу мен тіркеу кезінде емес)
+const VER='16';
+async function fresher(){ if(!location.protocol.startsWith('http')||scan||enroll||busy) return; try{ const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.text()).trim(); if(!/^\d+$/.test(v)||+v<=+VER||new URLSearchParams(location.search).get('v')===v||scan||enroll||busy) return; location.replace(location.pathname+'?v='+v+location.hash); }catch(e){} }
+fresher(); setInterval(fresher,60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fresher(); });
 addEventListener('hashchange',route); $('out').onclick=()=>{ location.hash=''; }; document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ location.hash=b.dataset.go; });
 function draw(){ if(!ready) return; if(view==='admin') students(); if(view==='oqytushy') journal(); }
 

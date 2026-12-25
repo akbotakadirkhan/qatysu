@@ -48,7 +48,7 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}summar
 
  <section id="vTeach" class="tea" hidden>
   <div><div class="cam"><canvas id="tcv"></canvas><div class="ov" id="tov"></div></div>
-   <div class="row go"><button id="run">Түгендеу</button><button class="sec" id="fresh" hidden>Жаңа сабақ</button><p class="mute" id="tm"></p></div></div>
+   <div class="row go"><button id="run">Түгендеу</button><button class="sec" id="fresh" hidden>Сабақты аяқтау</button><p class="mute" id="tm"></p></div></div>
   <div class="card"><h2>Журнал</h2><select id="ls" aria-label="Сабақ күні"></select><div class="sum"><div><b class="present" id="n1">0</b><span>Келді</span></div><div><b class="absent" id="n2">0</b><span>Келмеді</span></div><div><b class="unknown" id="n3">0</b><span>Белгісіз</span></div></div><div class="tw" id="jt"></div><div class="row" style="margin-top:14px"><button class="sec" id="xl">Excel-ге жүктеу</button></div></div>
  </section>
 </main>
@@ -153,13 +153,16 @@ $('bo').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f|
       for(const a of l.rows||[]){ const n=String(a.name||''), s=all('SELECT id FROM students WHERE full_name=? ORDER BY removed LIMIT 1',[n])[0]?.id||ins('INSERT INTO students(full_name,group_name,consent_at,removed) VALUES(?,?,?,1)',[n,GROUP,l.starts_at]); db.run('INSERT OR IGNORE INTO attendance(lesson_id,student_id,status,score,marked_at) VALUES(?,?,?,?,?)',[L,s,a.status==='present'?'present':'absent',a.score??null,a.marked_at??null]); } (l.strangers||[]).forEach((x,i)=>db.run('INSERT INTO strangers(lesson_id,label,seen_at) VALUES(?,?,?)',[L,'Белгісіз '+(i+1),String(x.seen_at)])); } });
     students(); am(`Ашылды: ${k} студент, ${j} сабақ қосылды.`,'good'); }catch(x){ console.error(x); am('Бұл файл ашылмады. Осы сайттан сақталған .json файлын таңдаңыз.','bad'); } };
 $('dbf').onclick=()=>{ const b=db.export(); db.exec('PRAGMA foreign_keys=ON'); save(b,`qatysu_${day()}.db`,'application/vnd.sqlite3'); };
-$('wipe').onclick=async()=>{ if(!confirm('Барлық студент, бет үлгілері және бүкіл журнал біржола өшіріледі. Жалғастырасыз ба?')) return; await lock(()=>idb.clear()); chan?.postMessage('wipe'); location.reload(); };
+$('wipe').onclick=async()=>{ if(!confirm('Барлық студент, бет үлгілері және бүкіл журнал біржола өшіріледі. Жалғастырасыз ба?')) return; await lock(()=>idb.clear()); setCur(null); chan?.postMessage('wipe'); location.reload(); };
 
 /* ---------- ОҚЫТУШЫ ---------- */
 const memo=new Map();                       // сабақ -> белгісіз адамдардың үлгісі (тек жадта, базаға жазылмайды)
-const lessonsAll=()=>all('SELECT id,starts_at t FROM lessons ORDER BY starts_at DESC,id DESC'), todays=()=>lessonsAll().find(l=>l.t.slice(0,10)===day());
+const lessonsAll=()=>all('SELECT id,starts_at t FROM lessons ORDER BY starts_at DESC,id DESC'), CUR='qatysu_cur';
+let cur=null; try{ cur=+localStorage.getItem(CUR)||null; }catch(e){}
+const setCur=id=>{ cur=id; try{ id?localStorage.setItem(CUR,id):localStorage.removeItem(CUR); }catch(e){} };
+const todays=()=>lessonsAll().find(l=>l.id===cur&&l.t.slice(0,10)===day());      // қазір жүріп жатқан сабақ
 function over(t,file){ const o=$('tov'); o.hidden=!t; o.innerHTML=t?`<p>${esc(t)}</p>`+(file?'<label class="btn sec">Видео не сурет таңдау<input class="vh" type="file" id="vf" accept="video/*,image/*"></label>':''):''; if(file) $('vf').onchange=fileSrc; }
-function journal(){ const L=lessonsAll(), now=todays(); if(pick===null||!L.some(l=>l.id===pick)) pick=L[0]?.id??null; $('ls').innerHTML=L.length?L.map(l=>`<option value="${l.id}" ${l.id===pick?'selected':''}>${dmy(l.t)}, сағат ${hm(l.t)}${l.t.slice(0,10)===day()?' (бүгін)':''}</option>`).join(''):'<option>Түгендеу әлі болған жоқ</option>'; $('ls').disabled=!L.length||!!scan;
+function journal(){ const L=lessonsAll(), now=todays(); if(pick===null||!L.some(l=>l.id===pick)) pick=L[0]?.id??null; $('ls').innerHTML=L.length?L.map(l=>`<option value="${l.id}" ${l.id===pick?'selected':''}>${dmy(l.t)}, сағат ${hm(l.t)}${l.id===now?.id?' (қазіргі сабақ)':l.t.slice(0,10)===day()?' (бүгін)':''}</option>`).join(''):'<option>Түгендеу әлі болған жоқ</option>'; $('ls').disabled=!L.length||!!scan;
   $('run').textContent=scan?'Аяқтау':now?'Қайта түгендеу':'Түгендеу'; $('run').disabled=!gal.length&&!scan; $('fresh').hidden=!now||!!scan; $('xl').disabled=!L.length||!!scan;
   if(!scan&&$('tov').hidden&&!$('tcv').dataset.shot) over(gal.length?(now?'Кешігіп келгендер болса, «Қайта түгендеу» батырмасын басыңыз.':'«Түгендеу» батырмасын басыңыз. Камера қосылып, студенттерді таниды.'):'Студенттер әлі тіркелмеген. Алдымен админ тіркеуі керек.');
   table(); }
@@ -170,7 +173,7 @@ function table(){ let r=[], x=[]; const L=scan?scan.lesson:pick;
   $('jt').innerHTML=r.length||x.length?`<table><thead><tr><th>№<th>Аты-жөні<th>Күйі<th>Келген уақыты</tr></thead><tbody>${r.map((q,i)=>`<tr><td>${i+1}<td>${esc(q.n)}<td>${q.st==='wait'?'<span class="mute">Ізделуде</span>':`<span class="${q.st}">${KZ[q.st]}</span>`}<td>${q.m?hm(q.m):'–'}</tr>`).join('')}${x.map(q=>`<tr><td>–<td>${esc(q.label)}<td><span class="unknown">Белгісіз</span><td>${hm(q.t)}</tr>`).join('')}</tbody></table>`:'<p class="mute">Жазба жоқ.</p>'; }
 $('ls').onchange=()=>{ pick=+$('ls').value; table(); };
 $('run').onclick=()=>{ if(scan){ scan.done=true; return; } begin(todays()?.id||null,camOn); };
-$('fresh').onclick=()=>{ if(confirm('Жаңа сабақ ашылады, барлығы басынан түгенделеді. Алдыңғы сабақ журналда сақталады. Жалғастырасыз ба?')) begin(null,camOn); };
+$('fresh').onclick=()=>{ if(!confirm('Сабақ аяқталсын ба? Журнал сақталады, келесі түгендеу жаңа сабақ болып жазылады.')) return; setCur(null); const c=$('tcv'); c.width=c.width; delete c.dataset.shot; over(''); $('tm').textContent='Сабақ аяқталды, журнал сақталды.'; journal(); };
 let lastL=null;
 function fileSrc(e){ const f=e.target.files[0]; if(!f) return; begin(lastL,async()=>{ camOff(); const u=URL.createObjectURL(f); try{ if(f.type.startsWith('image/')){ const i=new Image(); i.src=u; await i.decode(); src=i; } else { const v=document.createElement('video'); v.muted=v.loop=v.playsInline=true; v.src=u; await v.play(); src=v; } }catch(x){ throw new Error('Бұл файл ашылмады. MP4 видео не JPG сурет таңдаңыз.'); } }); }
 
@@ -211,7 +214,7 @@ async function finish(S,was){
     for(const v of X){ let o=M.find(q=>dot(q.vec,v)>=T); if(!o){ const free=all('SELECT id FROM strangers WHERE lesson_id=? ORDER BY id',[L]).find(q=>!used.has(q.id)&&!M.some(z=>z.id===q.id)); o={id:free?free.id:ins('INSERT INTO strangers(lesson_id,label,seen_at) VALUES(?,?,?)',[L,'',now]),vec:v}; M.push(o); } used.add(o.id); }
     all('SELECT id FROM strangers WHERE lesson_id=? ORDER BY id',[L]).forEach((q,i)=>db.run('UPDATE strangers SET label=? WHERE id=?',['Белгісіз '+(i+1),q.id])); memo.set(L,M);
     for(const [id,e] of extra) db.run('INSERT INTO embeddings(student_id,vector) VALUES(?,?)',[id,e]); });
-  scan=null; pick=L; const miss=all("SELECT COUNT(*) n FROM attendance WHERE lesson_id=? AND status='absent'",[L])[0].n; $('tm').textContent=S.lesson?(more?`Тағы ${more} студент келді. Журнал жаңартылды.`:'Жаңадан келген студент жоқ. Журнал өзгерген жоқ.'):miss?`Түгендеу аяқталды. ${miss} студент келмеді.`:'Түгендеу аяқталды. Барлығы келді.'; if(view==='oqytushy') journal(); }
+  scan=null; pick=L; setCur(L); const miss=all("SELECT COUNT(*) n FROM attendance WHERE lesson_id=? AND status='absent'",[L])[0].n; $('tm').textContent=S.lesson?(more?`Тағы ${more} студент келді. Журнал жаңартылды.`:'Жаңадан келген студент жоқ. Журнал өзгерген жоқ.'):miss?`Түгендеу аяқталды. ${miss} студент келмеді.`:'Түгендеу аяқталды. Барлығы келді.'; if(view==='oqytushy') journal(); }
 $('xl').onclick=()=>{ const l=all('SELECT starts_at t FROM lessons WHERE id=?',[pick])[0]; if(!l) return; const q=v=>`"${String(v).replace(/^([=+\-@])/,"'$1").replace(/"/g,'""')}"`, r=all('SELECT t.full_name n,t.group_name g,a.status st,a.marked_at m FROM attendance a JOIN students t ON t.id=a.student_id WHERE a.lesson_id=? ORDER BY t.id',[pick]), x=all('SELECT label,seen_at t FROM strangers WHERE lesson_id=? ORDER BY id',[pick]);
   save('\ufeff'+[['№','Аты-жөні','Тобы','Күні','Күйі','Келген уақыты'],...r.map((a,i)=>[i+1,a.n,a.g,dmy(l.t),KZ[a.st],a.m?hm(a.m):'']),...x.map(a=>['',a.label,'',dmy(l.t),'Белгісіз',hm(a.t)])].map(a=>a.map(q).join(';')).join('\r\n'),`qatysu_${l.t.slice(0,10)}_${hm(l.t).replace(':','-')}.csv`,'text/csv'); };
 

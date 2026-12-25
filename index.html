@@ -21,7 +21,7 @@ h1{font-size:30px;margin:0 0 6px}h2{font-size:20px;margin:0 0 12px}p{margin:0}.m
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 label.f{display:block;font-weight:600;margin-bottom:6px}input[type=text],select{width:100%;padding:10px 12px;border:1px solid #a9b7ac;border-radius:9px;background:#fff}
 .msg{margin-top:14px;min-height:24px;color:var(--mute)}.msg.good{color:var(--ok);font-weight:600}.msg.bad{color:var(--bad);font-weight:600}
-.cam{position:relative;background:#0b120d;border-radius:14px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cam{position:relative;background:#0b120d;border-radius:14px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}.cam canvas,.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.cam video.mir{transform:scaleX(-1)}.cam canvas[data-shot]{filter:brightness(.4)}
 .cam .ov{position:relative;color:#dcebe1;text-align:center;padding:24px;max-width:46ch;font-size:18px;display:grid;gap:14px;justify-items:center}
 .go{margin-top:16px}.go button{font-size:19px;padding:13px 28px}.go p{flex:1;min-width:200px}
 table{border-collapse:collapse;width:100%}th{text-align:left;font-size:14px;color:var(--mute);font-weight:600}th,td{padding:9px 8px;border-bottom:1px solid #e8ede8}td:first-child,th:first-child{width:44px;color:var(--mute)}td.r{text-align:right}
@@ -108,13 +108,17 @@ function match(v,G=gal){ let a=-1,b=-1,g=null; for(const s of G){ let m=-1; for(
 /* ---------- камера ---------- */
 let stream=null, src=null;
 const size=()=>{ const w=src.videoWidth||src.naturalWidth||0, h=src.videoHeight||src.naturalHeight||0, k=Math.min(1,1280/Math.max(w,h,1)); return [Math.round(w*k),Math.round(h*k)]; };
-async function camOn(){ camOff(); if(!navigator.mediaDevices) throw new Error('Бұл браузерде камера ашылмайды. Chrome немесе Edge қолданыңыз.');
-  try{ stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false}); }catch(e){ throw new Error({NotAllowedError:'Камераға рұқсат берілмеген. Мекенжай жолының сол жағындағы белгіден камераға рұқсат беріңіз.',NotFoundError:'Камера табылмады. Камераны жалғап, қайта басыңыз.',NotReadableError:'Камераны басқа бағдарлама (Zoom, Teams) қолданып тұр. Соны жауып, қайта басыңыз.'}[e.name]||'Камера ашылмады: '+e.message); }
-  const v=document.createElement('video'); v.muted=v.playsInline=true; v.srcObject=stream; await v.play(); src=v; }
+// бейне браузердің өз ойнатқышымен көрсетіледі, сондықтан тану жүріп жатса да қатпайды
+async function camOn(box){ camOff(); if(!navigator.mediaDevices) throw new Error('Бұл браузерде камера ашылмайды. Chrome немесе Edge қолданыңыз.');
+  try{ stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false}); }catch(e){ throw new Error({NotAllowedError:'Камераға рұқсат берілмеген. Мекенжай жолының сол жағындағы белгіден камераға рұқсат беріңіз.',NotFoundError:'Камера табылмады. Камераны жалғап, қайта басыңыз.',NotReadableError:'Камераны басқа бағдарлама (Zoom, Teams) қолданып тұр. Соны жауып, қайта басыңыз.'}[e.name]||'Камера ашылмады: '+e.message); }
+  const v=document.createElement('video'); v.muted=v.playsInline=true; v.srcObject=stream; const st=stream; v.className=mir()?'mir':''; box.prepend(v); await v.play(); if(stream!==st){ v.remove(); throw new Error('Камера өшірілді.'); } src=v; slow(st,v); }
+// 1080p-ді камера үлгермесе, 720p-ге түседі
+async function slow(st,v){ await sleep(1500); if(stream!==st||v.videoWidth<=1280) return; const n=()=>v.getVideoPlaybackQuality().totalVideoFrames, a=n(), t=performance.now(); await sleep(2000); if(stream!==st||document.hidden) return; if((n()-a)/(performance.now()-t)*1000<15) try{ await st.getVideoTracks()[0].applyConstraints({width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}); }catch(e){} }
 // тірі камера экранда айнадағыдай көрсетіледі; тануға және файлдарға әсер етпейді
 const mir=()=>!!stream&&!(/Android|iPhone|iPad/.test(navigator.userAgent)&&stream.getVideoTracks()[0]?.getSettings().facingMode==='environment');
 function put(c,w,h){ c.save(); if(mir()){ c.translate(w,0); c.scale(-1,1); } c.drawImage(src,0,0,w,h); c.restore(); }
-function camOff(){ stream?.getTracks().forEach(t=>t.stop()); stream=null; if(src?.pause) src.pause(); src=null; }
+function camOff(){ stream?.getTracks().forEach(t=>t.stop()); stream=null; if(src?.pause) src.pause(); src=null; document.querySelectorAll('.cam video').forEach(v=>v.remove()); }
+function live(c,w,h){ if(stream) c.clearRect(0,0,w,h); else c.drawImage(src,0,0,w,h); }
 const grab=document.createElement('canvas'), gx=grab.getContext('2d');
 async function shot(){ const [w,h]=size(); if(!w) return null; grab.width=w; grab.height=h; gx.drawImage(src,0,0,w,h); return createImageBitmap(grab); }
 
@@ -123,7 +127,7 @@ let view='', scan=null, enroll=null, pick=null;
 function route(){ const h=location.hash.slice(1), v=h==='admin'||h==='oqytushy'?h:''; if(v===view&&view) return; stopAll(); view=v; $('vPick').hidden=!!v; $('vAdmin').hidden=v!=='admin'; $('vTeach').hidden=v!=='oqytushy'; $('out').hidden=!v; $('hd').textContent=v?`${v==='admin'?'Админ':'Оқытушы'}, ${GROUP} тобы`:''; pick=null; if(ready) draw(); else { am('Тану моделі жүктеліп жатыр, күте тұрыңыз...'); over('Тану моделі жүктеліп жатыр, күте тұрыңыз...'); $('run').disabled=true; } }
 function stopAll(){ if(scan) scan.stop=true; scan=null; if(enroll) enroll.stop=true; enroll=null; camOff(); $('ac').hidden=true; const c=$('tcv'); c.width=c.width; over(''); }
 // сайттың жаңа нұсқасы шықса, бет өзі жаңарады (түгендеу мен тіркеу кезінде емес)
-const VER='17';
+const VER='18';
 async function fresher(){ if(!location.protocol.startsWith('http')||scan||enroll||busy) return; try{ const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.text()).trim(); if(!/^\d+$/.test(v)||+v<=+VER||new URLSearchParams(location.search).get('v')===v||scan||enroll||busy) return; location.replace(location.pathname+'?v='+v+location.hash); }catch(e){} }
 setTimeout(fresher,0); setInterval(fresher,60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fresher(); });
 addEventListener('hashchange',route); $('out').onclick=()=>{ location.hash=''; }; document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ location.hash=b.dataset.go; });
@@ -148,7 +152,7 @@ $('ph').onchange=async e=>{ const F=[...e.target.files]; e.target.value=''; if(!
 const STEP=['Камераға тура қараңыз','Басыңызды сәл солға бұрыңыз','Енді сәл оңға бұрыңыз','Сәл жоғары қараңыз','Қайта тура қараңыз'];
 $('cr').onclick=async()=>{ if(!ready||busy) return; if(enroll){ enroll.stop=true; return; } const n=known(clean($('nm').value)); if(!n) return am('Алдымен аты-жөнін жазыңыз.','bad'); if(!agree(n)) return am('Келісімсіз тіркеуге болмайды.','bad');
   const E=enroll={v:[],stop:false}; $('cr').textContent='Тоқтату'; am('Камера қосылуда...'); let end='', cls='bad';
-  try{ await camOn(); if(E.stop) throw 0; $('ac').hidden=false; const cv=$('acv'), cx=cv.getContext('2d'); (function paint(){ if(E.stop||!src) return; const [w,h]=size(); if(w){ if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } put(cx,w,h); } requestAnimationFrame(paint); })();
+  try{ await camOn($('ac')); if(E.stop) throw 0; $('ac').hidden=false; const cv=$('acv'), cx=cv.getContext('2d'); (function paint(){ if(E.stop||!src) return; const [w,h]=size(); if(w){ if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } live(cx,w,h); } requestAnimationFrame(paint); })();
     await sleep(900); const t0=Date.now(); while(E.v.length<STEP.length&&!E.stop){ am(`${STEP[E.v.length]} (${E.v.length+1}/${STEP.length})`); await sleep(E.v.length?1100:700); if(E.stop) break; const bmp=await shot(); if(!bmp) continue; const r=await ask({t:'enroll',bmp,thr:.75},[bmp]);
       if(r.vec){ const m=match(r.vec); if(m.hit&&!same(m.hit.name,n)){ end=`Бұл адам «${m.hit.name}» деп тіркелген.`; break; } if(!E.v.length||Math.max(...E.v.map(x=>dot(x,r.vec)))>=NEAR) E.v.push(r.vec); } if(Date.now()-t0>40000){ end='Бет анық көрінбеді. Жарыққа қарап, қайта көріңіз.'; break; } }
     if(E.v.length===STEP.length){ await saveStudent(n,E.v); students(); $('nm').value=''; end=`Тіркелді: ${n}.`; cls='good'; } else if(!end) end='Тіркеу тоқтатылды.';
@@ -183,7 +187,7 @@ function table(){ let r=[], x=[]; const L=scan?scan.lesson:pick;
   $('n1').textContent=r.filter(q=>q.st==='present').length; $('n2').textContent=scan?'–':r.filter(q=>q.st==='absent').length; $('n3').textContent=x.length;
   $('jt').innerHTML=r.length||x.length?`<table><thead><tr><th>№<th>Аты-жөні<th>Күйі<th>Келген уақыты</tr></thead><tbody>${r.map((q,i)=>`<tr><td>${i+1}<td>${esc(q.n)}<td><span class="${q.st}">${KZ[q.st]}</span><td>${q.m?hm(q.m):'–'}</tr>`).join('')}${x.map(q=>`<tr><td>–<td>${esc(q.label)}<td><span class="unknown">Белгісіз</span><td>${hm(q.t)}</tr>`).join('')}</tbody></table>`:`<p class="mute">${scan?'Студенттер ізделуде...':'Тізім бос. «Түгендеу» басқанда толады.'}</p>`; }
 $('ls').onchange=()=>{ pick=+$('ls').value; $('xl').disabled=!pick; table(); };
-$('run').onclick=()=>{ if(scan){ scan.done=true; return; } begin(todays()?.id||null,camOn); };
+$('run').onclick=()=>{ if(scan){ scan.done=true; return; } begin(todays()?.id||null,()=>camOn($('tcv').parentNode)); };
 $('fresh').onclick=()=>{ if(!confirm('Сабақ аяқталсын ба? Журнал сақталады, келесі түгендеу жаңа сабақ болып жазылады.')) return; setCur(null); pick=0; const c=$('tcv'); c.width=c.width; delete c.dataset.shot; over(''); $('tm').textContent='Сабақ аяқталды, журнал сақталды.'; journal(); };
 let lastL=null;
 function fileSrc(e){ const f=e.target.files[0]; if(!f) return; begin(lastL,async()=>{ camOff(); const u=URL.createObjectURL(f); try{ if(f.type.startsWith('image/')){ const i=new Image(); i.src=u; await i.decode(); src=i; } else { const v=document.createElement('video'); v.muted=v.loop=v.playsInline=true; v.src=u; await v.play(); src=v; } }catch(x){ throw new Error('Бұл файл ашылмады. MP4 видео не JPG сурет таңдаңыз.'); } }); }
@@ -202,17 +206,17 @@ async function begin(lesson,open){
       if(c>=3&&!was.has(r.hit.id)&&!S.found.has(r.hit.id)){ S.found.set(r.hit.id,{at:stamp(),sim:r.sim,vec:m.vec}); S.last=now; note(); table(); } }
     else if(t.who){ if(++t.miss>=6){ t.who=null; t.hits={}; t.n=0; t.born=now; t.max=-1; t.miss=0; } }
     else { t.n++; if(r.sim>=t.max){ t.max=r.sim; t.best=r.best?.id; } if(!t.vec||m.box[2]>t.w){ t.vec=m.vec; t.w=m.box[2]; } if(!t.unk&&t.n>=8&&now-t.born>2500){ t.unk=true; S.last=now; } } if(t.who) t.unk=false; };
-  while(!S.stop&&!S.done){ try{ const bmp=await shot(); if(!bmp){ await sleep(80); continue; } const now=performance.now(), skip=S.tr.filter(t=>t.who&&now-(t.checked||0)<1500).map(t=>[t.box[0]+t.box[2]/2,t.box[1]+t.box[3]/2]); await ask({t:'frame',bmp,skip,thr:.8},[bmp]); }catch(x){ console.error(x); await sleep(300); }
-    const q=performance.now()-S.last; if(q>(left()?12000:4500)) S.done=true; await sleep(70); }
+  let rest=70; while(!S.stop&&!S.done){ try{ const bmp=await shot(); if(!bmp){ await sleep(80); continue; } const now=performance.now(), skip=S.tr.filter(t=>t.who&&now-(t.checked||0)<1500).map(t=>[t.box[0]+t.box[2]/2,t.box[1]+t.box[3]/2]); await ask({t:'frame',bmp,skip,thr:.8},[bmp]); rest=Math.min(250,Math.max(70,(performance.now()-now)*.5)); }catch(x){ console.error(x); await sleep(300); }
+    const q=performance.now()-S.last; if(q>(left()?12000:4500)) S.done=true; await sleep(rest); }
   onBox=onFace=null; if(S.stop) return; S.end=true; await finish(S,was);
 }
 /* рамкалар бірқалыпты жылжиды, жазу танылған соң ғана шығады және өзгермейді */
-function paint(S){ const cv=$('tcv'), c=cv.getContext('2d'); (function f(){ if(S.stop||S.end||!src) return; const [w,h]=size(); if(w){ if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } put(c,w,h); marks(S,c,w,performance.now()); } requestAnimationFrame(f); })(); }
+function paint(S){ const cv=$('tcv'), c=cv.getContext('2d'); (function f(){ if(S.stop||S.end||!src) return; const [w,h]=size(); if(w){ if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } live(c,w,h); marks(S,c,w,performance.now()); } requestAnimationFrame(f); })(); }
 function marks(S,c,w,now){ const s=w/1280*Math.max(1,900/Math.max(cvW(),300)); for(const t of S.tr){ if(now-t.seen>900) continue; for(let i=0;i<4;i++) t.view[i]+=(t.box[i]-t.view[i])*.25; const [x0,y,W,H]=t.view, x=mir()?w-x0-W:x0, txt=t.who?t.who.name:t.unk?'Белгісіз':'', col=t.who?'#4ade80':t.unk?'#fbbf24':'rgba(255,255,255,.55)'; c.lineWidth=3*s; c.strokeStyle=col; c.beginPath(); c.roundRect(x,y,W,H,8*s); c.stroke();
     if(txt){ c.font=`700 ${17*s}px "Segoe UI",system-ui,sans-serif`; const tw=c.measureText(txt).width+14*s, th=26*s, bx=Math.min(Math.max(2,x+W/2-tw/2),w-tw-2), by=Math.max(0,y-th-4*s); c.fillStyle=col; c.beginPath(); c.roundRect(bx,by,tw,th,6*s); c.fill(); c.fillStyle='#0c160f'; c.fillText(txt,bx+7*s,by+19*s); } } }
 const cvW=()=>$('tcv').clientWidth||900;
 async function finish(S,was){
-  const c=$('tcv'), g=c.getContext('2d'), [w,h]=size(); if(w){ put(g,w,h); marks(S,g,w,performance.now()); } c.dataset.shot='1'; camOff();
+  const c=$('tcv'), g=c.getContext('2d'), [w,h]=size(); if(w){ put(g,w,h); marks(S,g,w,performance.now()); } c.dataset.shot='1'; camOff(); over('Түгендеу аяқталды. Камера өшірілді.');
   if(!S.seen){ scan=null; delete c.dataset.shot; over('Камерада адам көрінбеді, журналға ештеңе жазылған жоқ.'); $('tm').textContent=''; return journal(); }
   // белгісіздер: танылған студенттің бұлыңғыр кадры болса, саналмайды; бір адам бір рет жазылады
   const X=[]; for(const t of S.tr){ if(t.who||t.n<6||!t.vec) continue; const m=match(t.vec); if(m.hit) continue; if(t.max>=NEAR&&t.best&&(S.found.has(t.best)||was.has(t.best))&&!t.co.has(t.best)) continue; if(X.some(v=>dot(v,t.vec)>=T)) continue; X.push(t.vec); }

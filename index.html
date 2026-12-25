@@ -42,7 +42,7 @@ details{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}summar
    <div class="row" style="margin-top:14px"><label class="btn">Фотодан тіркеу<input class="vh" type="file" id="ph" accept="image/*" multiple></label><button class="sec" id="cr">Камерамен тіркеу</button></div>
    <p class="msg" id="am"></p>
    <div class="cam" id="ac" hidden style="margin-top:12px"><canvas id="acv"></canvas></div>
-   <details><summary>Қосымша</summary><div class="row"><button class="sec" id="bs">Көшірмесін сақтау</button><label class="btn sec">Көшірмеден ашу<input class="vh" type="file" id="bo" accept=".json,application/json"></label><button class="sec" id="dbf">SQLite базасын жүктеу</button><button class="del" id="wipe" style="padding:9px 18px;font-size:16px">Бәрін өшіру</button></div><p>Көшірмеде студенттердің бет үлгілері мен журнал бар. Оны басқаларға бермеңіз.</p></details></div>
+   <details><summary>Қосымша</summary><div class="row"><button class="sec" id="bs">Көшірмесін сақтау</button><label class="btn sec">Көшірмеден ашу<input class="vh" type="file" id="bo" accept=".json,application/json"></label><button class="sec" id="dbf">SQLite базасын жүктеу</button><button class="del" id="wj" style="padding:9px 18px;font-size:16px">Журналды тазалау</button><button class="del" id="wipe" style="padding:9px 18px;font-size:16px">Бәрін өшіру</button></div><p>Көшірмеде студенттердің бет үлгілері мен журнал бар. Оны басқаларға бермеңіз.</p></details></div>
   <div class="card"><h2>Тіркелген студенттер</h2><div class="tw" id="sl"></div></div>
  </section>
 
@@ -153,6 +153,7 @@ $('bo').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f|
       for(const a of l.rows||[]){ const n=String(a.name||''), s=all('SELECT id FROM students WHERE full_name=? ORDER BY removed LIMIT 1',[n])[0]?.id||ins('INSERT INTO students(full_name,group_name,consent_at,removed) VALUES(?,?,?,1)',[n,GROUP,l.starts_at]); db.run('INSERT OR IGNORE INTO attendance(lesson_id,student_id,status,score,marked_at) VALUES(?,?,?,?,?)',[L,s,a.status==='present'?'present':'absent',a.score??null,a.marked_at??null]); } (l.strangers||[]).forEach((x,i)=>db.run('INSERT INTO strangers(lesson_id,label,seen_at) VALUES(?,?,?)',[L,'Белгісіз '+(i+1),String(x.seen_at)])); } });
     students(); am(`Ашылды: ${k} студент, ${j} сабақ қосылды.`,'good'); }catch(x){ console.error(x); am('Бұл файл ашылмады. Осы сайттан сақталған .json файлын таңдаңыз.','bad'); } };
 $('dbf').onclick=()=>{ const b=db.export(); db.exec('PRAGMA foreign_keys=ON'); save(b,`qatysu_${day()}.db`,'application/vnd.sqlite3'); };
+$('wj').onclick=async()=>{ if(!confirm('Барлық сабақтың жазбалары өшіріледі. Тіркелген студенттер қалады. Жалғастырасыз ба?')) return; await write(()=>{ db.exec('DELETE FROM attendance; DELETE FROM strangers; DELETE FROM lessons; DELETE FROM students WHERE removed=1'); }); setCur(null); memo.clear(); pick=0; am('Журнал тазаланды, студенттер орнында.','good'); };
 $('wipe').onclick=async()=>{ if(!confirm('Барлық студент, бет үлгілері және бүкіл журнал біржола өшіріледі. Жалғастырасыз ба?')) return; await lock(()=>idb.clear()); setCur(null); chan?.postMessage('wipe'); location.reload(); };
 
 /* ---------- ОҚЫТУШЫ ---------- */
@@ -168,10 +169,9 @@ function journal(){ const L=lessonsAll(), now=todays(); if(!pick||!L.some(l=>l.i
   table(); }
 function table(){ let r=[], x=[]; const L=scan?scan.lesson:pick;
   if(L){ r=all('SELECT a.student_id s,t.full_name n,a.status st,a.marked_at m FROM attendance a JOIN students t ON t.id=a.student_id WHERE a.lesson_id=? ORDER BY t.id',[L]); x=all('SELECT label,seen_at t FROM strangers WHERE lesson_id=? ORDER BY id',[L]); }
-  if(scan){ const h=new Map(r.map(q=>[q.s,q])); r=[...r.filter(q=>!gal.some(g=>g.id===q.s)),...gal.map(g=>{ const o=h.get(g.id), f=scan.found.get(g.id); return o?.st==='present'?o:f?{s:g.id,n:g.name,st:'present',m:f.at}:{s:g.id,n:g.name,st:'wait'}; })]; }
-  if(!scan&&!pick) r=gal.map(g=>({s:g.id,n:g.name,st:'none'}));
+  if(scan){ const h=new Map(r.map(q=>[q.s,q])); r=[...r.filter(q=>!gal.some(g=>g.id===q.s)),...gal.map(g=>{ const o=h.get(g.id), f=scan.found.get(g.id); return o?.st==='present'?o:f?{s:g.id,n:g.name,st:'present',m:f.at}:o; }).filter(Boolean)]; }
   $('n1').textContent=r.filter(q=>q.st==='present').length; $('n2').textContent=scan?'–':r.filter(q=>q.st==='absent').length; $('n3').textContent=x.length;
-  $('jt').innerHTML=r.length||x.length?`<table><thead><tr><th>№<th>Аты-жөні<th>Күйі<th>Келген уақыты</tr></thead><tbody>${r.map((q,i)=>`<tr><td>${i+1}<td>${esc(q.n)}<td>${q.st==='none'?'<span class="mute">Түгенделмеген</span>':q.st==='wait'?'<span class="mute">Ізделуде</span>':`<span class="${q.st}">${KZ[q.st]}</span>`}<td>${q.m?hm(q.m):'–'}</tr>`).join('')}${x.map(q=>`<tr><td>–<td>${esc(q.label)}<td><span class="unknown">Белгісіз</span><td>${hm(q.t)}</tr>`).join('')}</tbody></table>`:'<p class="mute">Жазба жоқ.</p>'; }
+  $('jt').innerHTML=r.length||x.length?`<table><thead><tr><th>№<th>Аты-жөні<th>Күйі<th>Келген уақыты</tr></thead><tbody>${r.map((q,i)=>`<tr><td>${i+1}<td>${esc(q.n)}<td><span class="${q.st}">${KZ[q.st]}</span><td>${q.m?hm(q.m):'–'}</tr>`).join('')}${x.map(q=>`<tr><td>–<td>${esc(q.label)}<td><span class="unknown">Белгісіз</span><td>${hm(q.t)}</tr>`).join('')}</tbody></table>`:`<p class="mute">${scan?'Студенттер ізделуде...':'Тізім бос. «Түгендеу» басқанда толады.'}</p>`; }
 $('ls').onchange=()=>{ pick=+$('ls').value; $('xl').disabled=!pick; table(); };
 $('run').onclick=()=>{ if(scan){ scan.done=true; return; } begin(todays()?.id||null,camOn); };
 $('fresh').onclick=()=>{ if(!confirm('Сабақ аяқталсын ба? Журнал сақталады, келесі түгендеу жаңа сабақ болып жазылады.')) return; setCur(null); pick=0; const c=$('tcv'); c.width=c.width; delete c.dataset.shot; over(''); $('tm').textContent='Сабақ аяқталды, журнал сақталды.'; journal(); };

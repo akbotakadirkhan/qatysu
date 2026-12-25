@@ -12,7 +12,6 @@
 - Тіркелгендерді тану және «Келді», «Кешікті», «Жоқ» белгілерін қою
 - Тіркелмеген адамды «Бөтен адам» деп көрсету
 - SQLite дерекқоры, SQL сұраулары, CSV және .db түрінде жүктеу
-- Аудитория камерасының виртуалды көрсетілімі
 
 ## Іске қосу
 
@@ -35,10 +34,9 @@
 ## Шектеулері
 
 - Тірі адамды тексеру (liveness) жоқ: фотомен алдауға болады.
-- «Аудитория камерасы» режиміндегі бөлме мен IP камера модельденген.
 
 ## Қолданылған материалдар
 
 - YuNet және SFace модельдері: [OpenCV Zoo](https://github.com/opencv/opencv_zoo)
 - [ONNX Runtime Web](https://github.com/microsoft/onnxruntime), [sql.js](https://github.com/sql-js/sql.js)
-- Виртуалды аудиториядағы беттер: AT&T Laboratories Cambridge, The Database of Faces
+- 0,428 шегі AT&T Laboratories Cambridge, The Database of Faces қорында таңдалды

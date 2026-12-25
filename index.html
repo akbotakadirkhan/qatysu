@@ -41,17 +41,16 @@ footer{flex:none;padding:0 18px 8px;font-size:12.5px;color:var(--mute)}
 </style></head><body>
 <header>
  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M9 10v.5M15 10v.5M9 15c1.8 1.4 4.200 1.400 6 0"/></svg>Қатысу</div>
- <div class="modes"><button id="mA" aria-pressed="true">Аудитория камерасы</button><button id="mB" aria-pressed="false">Камерамен тексеру</button></div>
- <div class="les" id="les"></div><div id="clock">09:00</div><button class="sec" id="full">Толық экран</button>
+ <div class="les" id="les"></div><div id="clock"></div><button class="sec" id="full">Толық экран</button>
 </header>
 <main>
  <section class="l">
   <div class="cam" id="cam"><canvas id="view" width="1280" height="720" aria-label="Камера көрінісі"></canvas>
-   <div class="ov" id="ov"><h1 id="ovh">Тану моделі жүктеліп жатыр</h1><p id="ovp">Интернет қажет емес, бәрі осы файлдың ішінде.</p><div class="bar" id="ovbar"><i></i></div><div class="row" id="ovb"></div></div>
+   <div class="ov" id="ov"><h1 id="ovh">Тану моделі жүктеліп жатыр</h1><p id="ovp">Бірінші ашылғанда сәл уақыт алады.</p><div class="bar" id="ovbar"><i></i></div><div class="row" id="ovb"></div></div>
   </div>
-  <div class="row ctl" id="ctlA"><button id="start" disabled>Сабақты бастау</button><button class="sec" id="pause" disabled>Кідірту</button><button class="sec" id="end" disabled>Сабақты аяқтау</button><span class="st" id="stA"></span></div>
-  <div class="row ctl" id="ctlB" hidden><button id="camOn">Камераны қосу</button><label class="btn sec">Видео не сурет ашу<input type="file" id="file" accept="video/*,image/*" hidden></label><button class="sec" id="camOff" disabled>Тоқтату</button><button id="finB">Түгендеуді бастау</button><label class="lm" title="Камера қосылғаннан кейін осы уақыттан соң танылғандар «Кешікті» болады">Кешігу шегі <input type="number" id="lateMin" value="1" min="0" max="90" step="1"> мин</label><span class="st" id="stB"></span></div>
-  <form class="enr" id="enr" hidden><div class="row"><input type="text" id="nm" placeholder="Аты-жөні" autocomplete="off" maxlength="40"><label><input type="checkbox" id="ok">Бет үлгісін осы көрсетілімде қолдануға келісті</label><button id="reg">Камерамен тіркеу</button></div><div class="row" style="margin-top:8px"><label class="btn sec">Фотодан тіркеу<input type="file" id="ph" accept="image/*" multiple hidden></label><label class="btn sec">Тізімді ашу<input type="file" id="ld" accept=".json,application/json" hidden></label><button type="button" class="sec" id="sv">Тізімді сақтау</button></div><p id="enm">Аты-жөнін жазып, келісім белгісін қойыңыз да, «Камерамен тіркеу» немесе «Фотодан тіркеу» батырмасын басыңыз (бір фото болса, жоғарыдағы атпен тіркеледі; бірнеше фото болса, файл атымен).</p></form>
+  <div class="row ctl" id="ctlA" hidden><button id="start" disabled>Сабақты бастау</button><button class="sec" id="pause" disabled>Кідірту</button><button class="sec" id="end" disabled>Сабақты аяқтау</button><span class="st" id="stA"></span></div>
+  <div class="row ctl" id="ctlB"><button id="camOn">Камераны қосу</button><label class="btn sec">Видео не сурет ашу<input type="file" id="file" accept="video/*,image/*" hidden></label><button class="sec" id="camOff" disabled>Тоқтату</button><button id="finB">Түгендеуді бастау</button><label class="lm" title="Камера қосылғаннан кейін осы уақыттан соң танылғандар «Кешікті» болады">Кешігу шегі <input type="number" id="lateMin" value="1" min="0" max="90" step="1"> мин</label><span class="st" id="stB"></span></div>
+  <form class="enr" id="enr"><div class="row"><input type="text" id="nm" placeholder="Аты-жөні" autocomplete="off" maxlength="40"><label><input type="checkbox" id="ok">Бет үлгісін осы көрсетілімде қолдануға келісті</label><button id="reg">Камерамен тіркеу</button></div><div class="row" style="margin-top:8px"><label class="btn sec">Фотодан тіркеу<input type="file" id="ph" accept="image/*" multiple hidden></label><label class="btn sec">Тізімді ашу<input type="file" id="ld" accept=".json,application/json" hidden></label><button type="button" class="sec" id="sv">Тізімді сақтау</button></div><p id="enm">Аты-жөнін жазып, келісім белгісін қойыңыз да, «Камерамен тіркеу» немесе «Фотодан тіркеу» батырмасын басыңыз (бір фото болса, жоғарыдағы атпен тіркеледі; бірнеше фото болса, файл атымен).</p></form>
   <div class="pipe" id="pipe" aria-live="off">
    <div><h3>1. Бет табылды</h3><canvas id="p1" width="76" height="76"></canvas></div>
    <div><h3>2. Тураланды</h3><canvas id="p2" width="112" height="112" style="width:76px;height:76px"></canvas></div>
@@ -73,7 +72,6 @@ footer{flex:none;padding:0 18px 8px;font-size:12.5px;color:var(--mute)}
 <script>window.DATA={}</script>
 <script src="data/d-sqlwasm-1.js"></script>
 <script src="data/d-sqljs-1.js"></script>
-<script src="data/d-faces-1.js"></script>
 <script src="data/d-ortjs-1.js"></script>
 <script src="data/d-ortwasm-1.js"></script>
 <script src="data/d-yunet-1.js"></script>
@@ -106,6 +104,7 @@ function persist(){ if(!persistOn) return; clearTimeout(saveT); saveT=setTimeout
 addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') saveNow(); }); addEventListener('pagehide',saveNow);
 async function loadVec(b){ return new Float32Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))); }
 async function restore(meta){ const G={};
+  db.exec("DELETE FROM attendance WHERE student_id IN (SELECT id FROM students WHERE student_code LIKE 'IS2311-A%') OR lesson_id IN (SELECT id FROM lessons WHERE camera IS NOT NULL); DELETE FROM embeddings WHERE student_id IN (SELECT id FROM students WHERE student_code LIKE 'IS2311-A%'); DELETE FROM students WHERE student_code LIKE 'IS2311-A%'; DELETE FROM lessons WHERE camera IS NOT NULL;");
   for(const e of rows('SELECT student_id s,vector v FROM embeddings ORDER BY id')) (G[e.s]=G[e.s]||[]).push(await loadVec(e.v));
   for(const x of rows('SELECT id,full_name n,student_code c FROM students ORDER BY id')){ info[x.id]={name:x.n,st:null}; const A=x.c.startsWith('IS2311-A')?'A':'B'; roster[A].push(x.id); if(G[x.id]) gal[A].push({id:x.id,vecs:G[x.id]}); }
   lessons.B=meta.lessonB||null; info.gB=meta.gB||null; startB=meta.startB||null; doneB=!!meta.doneB; $('lateMin').value=meta.late||1; sB=(meta.sB||[]).map(label=>({label,vs:[]}));
@@ -118,7 +117,7 @@ const log=(a,d)=>exec('INSERT INTO audit_log(action,details,created_at) VALUES(?
 async function saveVec(sid,vec){ const iv=crypto.getRandomValues(new Uint8Array(12)), c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,vec)), b=new Uint8Array(12+c.length); b.set(iv); b.set(c,12); exec('INSERT INTO embeddings(student_id,vector,created_at) VALUES(?,?,?)',[sid,b,stamp()]); }
 /* ---------- күй ---------- */
 let connected=false, connecting=false; const CAM='CAM-204', IP='192.168.10.24', MONO=getComputedStyle(document.documentElement).getPropertyValue('--mono');
-let mode='A', running=false, paused=false, sim=0, lesson=null, ready=false, busy=false, strangers=new Set(), info={}, pipeT=0, gen=0;
+let mode='B', running=false, paused=false, sim=0, lesson=null, ready=false, busy=false, strangers=new Set(), info={}, pipeT=0, gen=0;
 const gal={A:[],B:[]}, roster={A:[],B:[]}, lessons={A:null,B:null}; let tracks=[];
 function stamp(){ if(mode==='A'&&lesson){ const s=Math.floor(sim); return `${D} ${p2(9+Math.floor(s/3600))}:${p2(Math.floor(s/60)%60)}:${p2(s%60)}`; } const n=new Date(); return `${D} ${p2(n.getHours())}:${p2(n.getMinutes())}:${p2(n.getSeconds())}`; }
 /* ---------- аудитория суреті ---------- */
@@ -336,9 +335,8 @@ $('clr').onclick=async()=>{ if(!confirm('Барлық тіркелген ада�
 $('lateMin').onchange=persist;
 $('finB').onclick=()=>!startB&&!doneB?startRun():finishB();
 /* ---------- режим ---------- */
-function setMode(m){ if(m===mode) return; if(mode==='B') stopB(); if(mode==='A'&&running){ paused=true; $('pause').textContent='Жалғастыру'; } mode=m; gen++; tracks=[]; strangers.clear(); if(m==='A'){ raw.width=1280; raw.height=720; } clearPipe(); lesson=m==='A'?(running?lessons.A:null):lessons.B; $('mA').setAttribute('aria-pressed',m==='A'); $('mB').setAttribute('aria-pressed',m==='B'); $('ctlA').hidden=m!=='A'; $('ctlB').hidden=$('enr').hidden=m!=='B'; head(); if(!ready) return; if(m==='B') introB(); else if(running) over(null); else if(ended) endCard(); else introA(); setTab('attendance'); kpi(); }
-function head(){ $('les').innerHTML=mode==='A'?'<b>Машиналық оқыту</b>, ИС 23-11 тобы, 204 аудитория, камера '+CAM:'<b>Камерамен тексеру</b>, нақты уақытта'; $('ft').textContent=mode==='A'?'Виртуалды көрсетілім: аудитория мен IP камера модельденген, беттер AT&T Laboratories Cambridge «The Database of Faces» қорынан, аты-жөндер шартты. Бетті тану мен базаға жазу осы компьютерде нақты орындалады. Сағат 20 есе жылдам жүреді.':'Деректер тек осы браузерде сақталады, интернетке жіберілмейді. «Тазалау» батырмасы бәрін өшіреді.'; }
-$('mA').onclick=()=>setMode('A'); $('mB').onclick=()=>setMode('B'); $('start').onclick=start; $('end').onclick=finish; $('pause').onclick=()=>{ paused=!paused; $('pause').textContent=paused?'Жалғастыру':'Кідірту'; };
+function head(){ $('les').innerHTML='<b>ИС 23-11 тобы</b>, сабаққа қатысуды камерамен түгендеу'; $('ft').textContent='Деректер тек осы браузерде сақталады, интернетке жіберілмейді. «Тазалау» батырмасы бәрін өшіреді.'; }
+$('start').onclick=start; $('end').onclick=finish; $('pause').onclick=()=>{ paused=!paused; $('pause').textContent=paused?'Жалғастыру':'Кідірту'; };
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(); $('camOn').onclick=camera; $('camOff').onclick=()=>{ stopB(); introB(); }; $('enr').onsubmit=startEnroll;
 $('file').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(!f||!ready) return; stopB(); const u=URL.createObjectURL(f), bad=()=>msg('Бұл файл ашылмады. MP4 видео не JPG сурет таңдаңыз.','bad'); if(f.type.startsWith('image/')){ const i=new Image(); i.onload=()=>live(i); i.onerror=bad; i.src=u; } else { const v=document.createElement('video'); v.muted=v.loop=v.playsInline=true; v.onerror=bad; v.src=u; v.play().then(()=>live(v)).catch(bad); } };
 view.onclick=e=>{ if(mode!=='B') return; const R=view.getBoundingClientRect(), k=Math.min(R.width/view.width,R.height/view.height), x=(e.clientX-R.left-(R.width-view.width*k)/2)/k, y=(e.clientY-R.top-(R.height-view.height*k)/2)/k; sel=tracks.find(t=>x>=t.box[0]&&x<=t.box[0]+t.box[2]&&y>=t.box[1]&&y<=t.box[1]+t.box[3])||null; if(sel) $('nm').focus(); };
@@ -353,16 +351,13 @@ const load=(u)=>new Promise((r,j)=>{ const i=new Image(); i.onload=()=>r(i); i.o
     if(!key){ key=await crypto.subtle.generateKey({name:'AES-GCM',length:128},false,['encrypt','decrypt']); saved=null; if(persistOn) try{ await idb.set('key',key); }catch(e){ persistOn=false; } }
     let fresh=true; if(saved&&meta&&meta.v===DBV){ try{ db=new SQL.Database(new Uint8Array(saved)); db.exec('PRAGMA foreign_keys=ON'); await restore(meta); fresh=false; }catch(e){ console.warn('restore',e); roster.A=[]; roster.B=[]; gal.A=[]; gal.B=[]; } }
     if(fresh){ db=new SQL.Database(); db.exec('PRAGMA foreign_keys=ON;'+SCHEMA); } prog(10);
-    const faces=JSON.parse(new TextDecoder().decode(await blob('d-faces'))); for(const p in faces.cut) heads[p]=await Promise.all(faces.cut[p].map(async([b,cx])=>({im:await load('data:image/webp;base64,'+b),cx})));
-    grain=document.createElement('canvas'); grain.width=1480; grain.height=920; const gc=grain.getContext('2d'), gi=gc.createImageData(1480,920); for(let i=0;i<gi.data.length;i+=4){ const v=Math.random()*255; gi.data[i]=gi.data[i+1]=gi.data[i+2]=v; gi.data[i+3]=255; } gc.putImageData(gi,0,0); buildHall(); prog(20);
+    prog(20);
     const js=await blob('d-ortjs'), wasm=await blob('d-ortwasm'); prog(35); const sface=await blob('d-sface'), yunet=await blob('d-yunet'); prog(55);
     wk=new Worker(URL.createObjectURL(new Blob([js,'\n;',$('d-worker').textContent],{type:'text/javascript'}))); wk.onmessage=onmsg; wk.onerror=e=>pend.init.rej(new Error(e.message)); await new Promise((res,rej)=>{ pend.init={res,rej}; wk.postMessage({t:'init',wasm,yunet,sface},[wasm,yunet,sface]); }); prog(65);
-    if(fresh){ $('ovh').textContent='Студенттердің бет үлгілері алынып жатыр'; const g=exec('INSERT INTO groups(name) VALUES(?)',['ИС 23-11']); const K=Object.keys(faces.enroll).map(Number);
-    for(const p of K){ const n='Студент '+p2(p), id=exec('INSERT INTO students(group_id,student_code,full_name,consent_at) VALUES(?,?,?,?)',[g,'IS2311-A'+p2(p),n,stamp()]), vecs=[]; for(const b of faces.enroll[p]){ const im=await load('data:image/png;base64,'+b), c=document.createElement('canvas'); c.width=396; c.height=456; const q=c.getContext('2d'); q.fillStyle='#555'; q.fillRect(0,0,396,456); q.imageSmoothingQuality='high'; q.drawImage(im,60,60,276,336); const bmp=await createImageBitmap(c), r=await ask({t:'enroll',bmp,thr:.6},[bmp]); if(r.vec){ vecs.push(r.vec); await saveVec(id,r.vec); } } info[id]={name:n,st:null}; roster.A.push(id); gal.A.push({id,vecs}); prog(65+35*p/K.length); }
-    db.run('DELETE FROM audit_log'); saveNow(); }
+    if(fresh) saveNow();
     else if(roster.B.length) msg(`Алдыңғы деректер қалпына келтірілді: ${roster.B.length} адам тіркелген${startB&&!doneB?', түгендеу жалғасып жатыр':''}.`,'good');
     if(!persistOn) msg('Бұл браузер деректерді сақтай алмады: бетті жапқанда тіркелгендер өшеді. Файлды Chrome не Edge-де ашыңыз.','bad');
-    ready=true; btns(); kpi(); table(); if(mode==='A') introA(); else introB(); loop();
+    ready=true; lesson=lessons.B; btns(); kpi(); table(); introB(); loop();
   }catch(e){ console.error(e); over('Көрсетілім ашылмады','Файлды жаңартылған Chrome немесе Edge браузерімен ашыңыз. Себебі: '+e.message); }
 })();
 </script></body></html>

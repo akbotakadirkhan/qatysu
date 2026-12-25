@@ -136,7 +136,7 @@ let view='', scan=null, enroll=null, pick=null;
 function route(){ const h=location.hash.slice(1), v=h==='admin'||h==='oqytushy'?h:''; if(v===view&&view) return; stopAll(); view=v; $('vPick').hidden=!!v; $('vAdmin').hidden=v!=='admin'; $('vTeach').hidden=v!=='oqytushy'; $('out').hidden=!v; $('hd').textContent=v?`${v==='admin'?'Админ':'Оқытушы'}, ${GROUP} тобы`:''; pick=null; if(ready) draw(); else { am('Тану моделі жүктеліп жатыр, күте тұрыңыз...'); over('Тану моделі жүктеліп жатыр, күте тұрыңыз...'); $('run').disabled=true; } }
 function stopAll(){ if(scan) scan.stop=true; scan=null; if(enroll) enroll.stop=true; enroll=null; camOff(); $('ac').hidden=true; const c=$('tcv'); c.width=c.width; over(''); }
 // сайттың жаңа нұсқасы шықса, бет өзі жаңарады (түгендеу мен тіркеу кезінде емес)
-const VER='19';
+const VER='21';
 async function fresher(){ if(!location.protocol.startsWith('http')||scan||enroll||busy) return; try{ const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.text()).trim(); if(!/^\d+$/.test(v)||+v<=+VER||new URLSearchParams(location.search).get('v')===v||scan||enroll||busy) return; location.replace(location.pathname+'?v='+v+location.hash); }catch(e){} }
 setTimeout(fresher,0); setInterval(fresher,60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fresher(); });
 addEventListener('hashchange',route); $('out').onclick=()=>{ location.hash=''; }; document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ location.hash=b.dataset.go; });
@@ -193,49 +193,55 @@ function journal(){ const now=todays(), L=shown(now?.id); if(!pick||!L.some(l=>l
 function table(){ let r=[], x=[]; const L=scan?scan.lesson:pick;
   if(L){ r=all('SELECT a.student_id s,t.full_name n,a.status st,a.marked_at m FROM attendance a JOIN students t ON t.id=a.student_id WHERE a.lesson_id=? ORDER BY t.id',[L]); x=all('SELECT label,seen_at t FROM strangers WHERE lesson_id=? ORDER BY id',[L]); }
   if(scan){ const h=new Map(r.map(q=>[q.s,q])); r=[...r.filter(q=>!gal.some(g=>g.id===q.s)),...gal.map(g=>{ const o=h.get(g.id), f=scan.found.get(g.id); return o?.st==='present'?o:f?{s:g.id,n:g.name,st:'present',m:f.at}:o; }).filter(Boolean)]; }
+  if(scan?.was){ const M=memo.get(L)||[]; let n=x.length; for(const v of strangersOf(scan)) if(v.at&&!M.some(o=>dot(o.vec,v.vec)>=T)) x.push({label:'Белгісіз '+(++n),t:v.at}); }
   $('n1').textContent=r.filter(q=>q.st==='present').length; $('n2').textContent=scan?'–':r.filter(q=>q.st==='absent').length; $('n3').textContent=x.length;
   $('jt').innerHTML=r.length||x.length?`<table><thead><tr><th>№<th>Аты-жөні<th>Күйі<th>Келген уақыты</tr></thead><tbody>${r.map((q,i)=>`<tr><td>${i+1}<td>${esc(q.n)}<td><span class="${q.st}">${KZ[q.st]}</span><td>${q.m?hm(q.m):'–'}</tr>`).join('')}${x.map(q=>`<tr><td>–<td>${esc(q.label)}<td><span class="unknown">Белгісіз</span><td>${hm(q.t)}</tr>`).join('')}</tbody></table>`:`<p class="mute">${scan?'Студенттер ізделуде...':'Тізім бос. «Түгендеу» басқанда толады.'}</p>`; }
 $('ls').onchange=()=>{ pick=+$('ls').value; $('xl').disabled=!pick; table(); };
 $('run').onclick=()=>{ if(scan){ scan.done=true; return; } begin(todays()?.id||null,()=>camOn($('tcv').parentNode)); };
 $('fresh').onclick=()=>{ if(!confirm('Сабақ аяқталсын ба? Журнал сақталады, келесі түгендеу жаңа сабақ болып жазылады.')) return; setCur(null); pick=0; const c=$('tcv'); c.width=c.width; delete c.dataset.shot; over(''); $('tm').textContent='Сабақ аяқталды, журнал сақталды.'; journal(); };
-let lastL=null;
+let lastL=null, LIMIT=5*60e3;      // камера 5 минутқа дейін қосулы тұрады, «Аяқтау» басса, бірден өшеді
+// танылған студент бірден базаға жазылады: бет жабылып қалса да, белгі жоғалмайды
+function keepNow(S,id,f){ S.chain=(S.chain||Promise.resolve()).then(()=>write(()=>{ let L=S.lesson||S.saved; if(!L){ L=ins('INSERT INTO lessons(starts_at,checked_at) VALUES(?,?)',[f.at,f.at]); for(const s of all('SELECT id FROM students WHERE removed=0')) db.run("INSERT INTO attendance(lesson_id,student_id,status) VALUES(?,?,'absent')",[L,s.id]); }
+  if(all('SELECT 1 FROM attendance WHERE lesson_id=? AND student_id=?',[L,id]).length) db.run("UPDATE attendance SET status='present',score=?,marked_at=? WHERE lesson_id=? AND student_id=? AND status='absent'",[+f.sim.toFixed(3),f.at,L,id]); else db.run("INSERT INTO attendance(lesson_id,student_id,status,score,marked_at) VALUES(?,?,'present',?,?)",[L,id,+f.sim.toFixed(3),f.at]); return L; })).then(L=>{ if(!S.lesson&&!S.saved){ S.saved=L; setCur(L); } }).catch(e=>console.error(e)); }
+// белгісіздер: танылған студенттің бұлыңғыр кадры болса, саналмайды; бір адам бір рет жазылады
+function strangersOf(S){ const X=[]; for(const t of S.tr){ if(t.who||t.n<6||!t.vec) continue; if(match(t.vec).hit) continue; if(t.knew&&t.best===t.knew&&t.max>=.25) continue; if(t.max>=NEAR&&t.best&&(S.found.has(t.best)||S.was.has(t.best))&&!t.co.has(t.best)) continue; if(X.some(v=>dot(v.vec,t.vec)>=T)) continue; X.push({vec:t.vec,at:t.at}); } return X; }
 function fileSrc(e){ const f=e.target.files[0]; if(!f) return; begin(lastL,async()=>{ camOff(); const u=URL.createObjectURL(f); try{ if(f.type.startsWith('image/')){ const i=new Image(); i.src=u; await i.decode(); src=i; } else { const v=document.createElement('video'); v.muted=v.loop=v.playsInline=true; v.src=u; await v.play(); src=v; } }catch(x){ throw new Error('Бұл файл ашылмады. MP4 видео не JPG сурет таңдаңыз.'); } }); }
 
+const clock=ms=>{ const q=Math.max(0,Math.ceil(ms/1000)); return `${Math.floor(q/60)}:${String(q%60).padStart(2,'0')}`; };
 async function begin(lesson,open){
   if(scan||!ready||!gal.length) return; lastL=lesson; const S=scan={lesson,found:new Map(),tr:[],done:false,stop:false,seen:0,last:0,t0:0}; delete $('tcv').dataset.shot; over('Камера қосылуда...'); $('tm').textContent=''; $('run').disabled=true; $('fresh').hidden=true;
   try{ await open(); }catch(e){ if(scan===S) scan=null; if(S.stop) return; over(e.message,true); journal(); over(e.message,true); return; }
-  if(S.stop){ return; } over(''); pick=lesson||0; journal(); $('run').disabled=false; S.t0=S.last=performance.now(); const was=new Set(lesson?all("SELECT student_id s FROM attendance WHERE lesson_id=? AND status='present'",[lesson]).map(a=>a.s):[]);
-  const left=()=>gal.filter(g=>!was.has(g.id)&&!S.found.has(g.id)).length, note=()=>{ const n=gal.filter(g=>was.has(g.id)||S.found.has(g.id)).length; $('tm').textContent=`Түгендеу жүріп жатыр: ${gal.length} студенттің ${n}-і келді`; }; note();
+  if(S.stop){ return; } over(''); pick=lesson||0; journal(); $('run').disabled=false; S.t0=S.last=performance.now(); const was=S.was=new Set(lesson?all("SELECT student_id s FROM attendance WHERE lesson_id=? AND status='present'",[lesson]).map(a=>a.s):[]);
+  const left=()=>gal.filter(g=>!was.has(g.id)&&!S.found.has(g.id)).length, note=()=>{ const n=gal.filter(g=>was.has(g.id)||S.found.has(g.id)).length; $('tm').textContent=`Түгендеу жүріп жатыр: ${gal.length} студенттің ${n}-і келді`+(stream?`. Камера ${clock(LIMIT-performance.now()+S.t0)} кейін өшеді`:''); }; note(); const tick=setInterval(()=>{ if(scan!==S||S.done||S.stop) clearInterval(tick); else note(); },1000);
   paint(S);
-  const near=b=>{ let k=null,m=.9; for(const t of S.tr){ const d=Math.hypot(t.box[0]+t.box[2]/2-b[0]-b[2]/2,t.box[1]+t.box[3]/2-b[1]-b[3]/2)/Math.max(b[2],t.box[2]); if(d<m){ m=d; k=t; } } return k; };
+  const near=b=>{ let k=null,m=.9; const T0=performance.now(); for(const t of S.tr){ if(T0-t.seen>2500) continue; const d=Math.hypot(t.box[0]+t.box[2]/2-b[0]-b[2]/2,t.box[1]+t.box[3]/2-b[1]-b[3]/2)/Math.max(b[2],t.box[2]); if(d<m){ m=d; k=t; } } return k; };
   onBox=F=>{ if(S.stop) return; const now=performance.now(), used=new Set(); for(const f of F){ if(f.box[2]<34) continue; let t=near(f.box); if(!t||used.has(t)){ t={box:f.box,view:[...f.box],hits:{},n:0,miss:0,born:now,who:null,max:-1,vec:null,co:new Set()}; S.tr.push(t); } used.add(t); t.box=f.box; t.seen=now; S.seen++; }
     for(const t of S.tr) if(used.has(t)) for(const o of used) if(o!==t&&o.who) t.co.add(o.who.id); S.on=S.tr.filter(t=>now-t.seen<1500); };
-  onFace=m=>{ if(S.stop) return; const t=near(m.box); if(!t) return; const now=performance.now(), r=match(m.vec); t.checked=now;
+  onFace=m=>{ if(S.stop) return; const t=near(m.box); if(!t) return; const now=performance.now(), r=match(m.vec); t.checked=now; if(r.hit||!t.who){ t.sim=t.sim==null||!!r.hit!==t.sh?r.sim:t.sim*.7+r.sim*.3; t.sh=!!r.hit; if(!t.show||now-t.shown>1000){ t.show=Math.min(1,Math.max(0,t.sim)).toFixed(2).replace('.',','); t.shown=now; } }
     if(r.hit){ t.miss=0; const c=t.hits[r.hit.id]=(t.hits[r.hit.id]||0)+1; if(c>=3&&(!t.who||t.who.id!==r.hit.id)){ t.who=r.hit; for(const k in t.hits) if(+k!==r.hit.id) t.hits[k]=0; }
-      if(c>=3&&!was.has(r.hit.id)&&!S.found.has(r.hit.id)){ S.found.set(r.hit.id,{at:stamp(),sim:r.sim,vec:m.vec}); S.last=now; note(); table(); } }
-    else if(t.who){ if(++t.miss>=6){ t.who=null; t.hits={}; t.n=0; t.born=now; t.max=-1; t.miss=0; } }
-    else { t.n++; if(r.sim>=t.max){ t.max=r.sim; t.best=r.best?.id; } if(!t.vec||m.box[2]>t.w){ t.vec=m.vec; t.w=m.box[2]; } if(!t.unk&&t.n>=8&&now-t.born>2500){ t.unk=true; S.last=now; } } if(t.who) t.unk=false; };
+      if(c>=3&&!was.has(r.hit.id)&&!S.found.has(r.hit.id)){ S.found.set(r.hit.id,{at:stamp(),sim:r.sim,vec:m.vec}); S.last=now; note(); table(); keepNow(S,r.hit.id,S.found.get(r.hit.id)); } }
+    else if(t.who){ if(++t.miss>=6){ t.knew=t.who.id; t.who=null; t.hits={}; t.n=0; t.born=now; t.max=-1; t.miss=0; } }
+    else { t.n++; if(r.sim>=t.max){ t.max=r.sim; t.best=r.best?.id; } if(!t.vec||m.box[2]>t.w){ t.vec=m.vec; t.w=m.box[2]; } if(!t.unk&&t.n>=8&&now-t.born>2500&&!(t.knew&&t.best===t.knew&&t.max>=.25)){ t.unk=true; t.at=stamp(); S.last=now; table(); } } if(t.who) t.unk=false; };
   let rest=70; while(!S.stop&&!S.done){ try{ const bmp=await shot(); if(!bmp){ await sleep(80); continue; } const now=performance.now(), skip=S.tr.filter(t=>t.who&&now-(t.checked||0)<1500).map(t=>[t.box[0]+t.box[2]/2,t.box[1]+t.box[3]/2]); await ask({t:'frame',bmp,skip,thr:.8},[bmp]); rest=Math.min(250,Math.max(70,(performance.now()-now)*.5)); }catch(x){ console.error(x); await sleep(300); }
-    const q=performance.now()-S.last; if(q>(left()?12000:4500)) S.done=true; await sleep(rest); }
+    const q=performance.now()-S.last; if(stream?performance.now()-S.t0>LIMIT:q>(left()?12000:4500)) S.done=true; await sleep(rest); }
   onBox=onFace=null; if(S.stop) return; S.end=true; await finish(S,was);
 }
 /* рамкалар бірқалыпты жылжиды, жазу танылған соң ғана шығады және өзгермейді */
 function paint(S){ const cv=$('tcv'), c=cv.getContext('2d'); (function f(){ if(S.stop||S.end||!src) return; const [w,h]=size(); if(w){ if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } live(c,w,h); marks(S,c,w,performance.now()); } requestAnimationFrame(f); })(); }
-function marks(S,c,w,now){ const s=w/1280*Math.max(1,900/Math.max(cvW(),300)); for(const t of S.tr){ if(now-t.seen>900) continue; for(let i=0;i<4;i++) t.view[i]+=(t.box[i]-t.view[i])*.25; const [x0,y,W,H]=t.view, x=mir()?w-x0-W:x0, txt=t.who?t.who.name:t.unk?'Белгісіз':'', col=t.who?'#4ade80':t.unk?'#fbbf24':'rgba(255,255,255,.55)'; c.lineWidth=3*s; c.strokeStyle=col; c.beginPath(); c.roundRect(x,y,W,H,8*s); c.stroke();
+function marks(S,c,w,now){ const s=w/1280*Math.max(1,900/Math.max(cvW(),300)); for(const t of S.tr){ if(now-t.seen>900) continue; for(let i=0;i<4;i++) t.view[i]+=(t.box[i]-t.view[i])*.25; const [x0,y,W,H]=t.view, x=mir()?w-x0-W:x0, txt=(t.who?t.who.name:t.unk?'Белгісіз':'')&&`${t.who?t.who.name:'Белгісіз'}  ${t.show||''}`, col=t.who?'#4ade80':t.unk?'#fbbf24':'rgba(255,255,255,.55)'; c.lineWidth=3*s; c.strokeStyle=col; c.beginPath(); c.roundRect(x,y,W,H,8*s); c.stroke();
     if(txt){ c.font=`700 ${17*s}px "Segoe UI",system-ui,sans-serif`; const tw=c.measureText(txt).width+14*s, th=26*s, bx=Math.min(Math.max(2,x+W/2-tw/2),w-tw-2), by=Math.max(0,y-th-4*s); c.fillStyle=col; c.beginPath(); c.roundRect(bx,by,tw,th,6*s); c.fill(); c.fillStyle='#0c160f'; c.fillText(txt,bx+7*s,by+19*s); } } }
 const cvW=()=>$('tcv').clientWidth||900;
 async function finish(S,was){
   const c=$('tcv'), g=c.getContext('2d'), [w,h]=size(); if(w){ put(g,w,h); marks(S,g,w,performance.now()); } c.dataset.shot='1'; camOff(); over('Түгендеу аяқталды. Камера өшірілді.');
   if(!S.seen){ scan=null; delete c.dataset.shot; over('Камерада адам көрінбеді, журналға ештеңе жазылған жоқ.'); $('tm').textContent=''; return journal(); }
-  // белгісіздер: танылған студенттің бұлыңғыр кадры болса, саналмайды; бір адам бір рет жазылады
-  const X=[]; for(const t of S.tr){ if(t.who||t.n<6||!t.vec) continue; const m=match(t.vec); if(m.hit) continue; if(t.max>=NEAR&&t.best&&(S.found.has(t.best)||was.has(t.best))&&!t.co.has(t.best)) continue; if(X.some(v=>dot(v,t.vec)>=T)) continue; X.push(t.vec); }
+  await S.chain; const X=strangersOf(S);
   const extra=[]; for(const [id,f] of S.found){ const G=gal.find(q=>q.id===id); if(G&&f.sim>=.6&&f.sim<.85&&G.vecs.length<20) extra.push([id,await enc(f.vec)]); }
-  const now=stamp(); let L=S.lesson, more=0;
+  const now=stamp(); let L=S.lesson||S.saved; const more=S.found.size;
   await write(()=>{ if(!L) L=ins('INSERT INTO lessons(starts_at,checked_at) VALUES(?,?)',[now,now]); else db.run('UPDATE lessons SET checked_at=? WHERE id=?',[now,L]);
-    for(const s of all('SELECT id FROM students WHERE removed=0')){ const f=S.found.get(s.id), o=all('SELECT status FROM attendance WHERE lesson_id=? AND student_id=?',[L,s.id])[0]; if(o?.status==='present') continue; if(f) more++;
+    for(const s of all('SELECT id FROM students WHERE removed=0')){ const f=S.found.get(s.id), o=all('SELECT status FROM attendance WHERE lesson_id=? AND student_id=?',[L,s.id])[0]; if(o?.status==='present') continue;
       if(!o) db.run('INSERT INTO attendance(lesson_id,student_id,status,score,marked_at) VALUES(?,?,?,?,?)',[L,s.id,f?'present':'absent',f?+f.sim.toFixed(3):null,f?f.at:null]); else if(f) db.run("UPDATE attendance SET status='present',score=?,marked_at=? WHERE lesson_id=? AND student_id=?",[+f.sim.toFixed(3),f.at,L,s.id]); }
     const M=memo.get(L)||[], used=new Set(); for(const o of [...M]) for(const f of S.found.values()) if(dot(o.vec,f.vec)>=T){ db.run('DELETE FROM strangers WHERE id=?',[o.id]); M.splice(M.indexOf(o),1); break; }
-    for(const v of X){ let o=M.find(q=>dot(q.vec,v)>=T); if(!o){ const free=all('SELECT id FROM strangers WHERE lesson_id=? ORDER BY id',[L]).find(q=>!used.has(q.id)&&!M.some(z=>z.id===q.id)); o={id:free?free.id:ins('INSERT INTO strangers(lesson_id,label,seen_at) VALUES(?,?,?)',[L,'',now]),vec:v}; M.push(o); } used.add(o.id); }
+    for(const {vec:v,at} of X){ let o=M.find(q=>dot(q.vec,v)>=T); if(!o){ const free=all('SELECT id FROM strangers WHERE lesson_id=? ORDER BY id',[L]).find(q=>!used.has(q.id)&&!M.some(z=>z.id===q.id)); o={id:free?free.id:ins('INSERT INTO strangers(lesson_id,label,seen_at) VALUES(?,?,?)',[L,'',at||now]),vec:v}; M.push(o); } used.add(o.id); }
     all('SELECT id FROM strangers WHERE lesson_id=? ORDER BY id',[L]).forEach((q,i)=>db.run('UPDATE strangers SET label=? WHERE id=?',['Белгісіз '+(i+1),q.id])); memo.set(L,M);
     for(const [id,e] of extra) db.run('INSERT INTO embeddings(student_id,vector) VALUES(?,?)',[id,e]); });
   scan=null; pick=L; setCur(L); const miss=all("SELECT COUNT(*) n FROM attendance WHERE lesson_id=? AND status='absent'",[L])[0].n; $('tm').textContent=S.lesson?(more?`Тағы ${more} студент келді. Журнал жаңартылды.`:'Жаңадан келген студент жоқ. Журнал өзгерген жоқ.'):miss?`Түгендеу аяқталды. ${miss} студент келмеді.`:'Түгендеу аяқталды. Барлығы келді.'; if(view==='oqytushy') journal(); }

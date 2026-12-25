@@ -109,15 +109,24 @@ function match(v,G=gal){ let a=-1,b=-1,g=null; for(const s of G){ let m=-1; for(
 let stream=null, src=null;
 const size=()=>{ const w=src.videoWidth||src.naturalWidth||0, h=src.videoHeight||src.naturalHeight||0, k=Math.min(1,1280/Math.max(w,h,1)); return [Math.round(w*k),Math.round(h*k)]; };
 // бейне браузердің өз ойнатқышымен көрсетіледі, сондықтан тану жүріп жатса да қатпайды
-async function camOn(box){ camOff(); if(!navigator.mediaDevices) throw new Error('Бұл браузерде камера ашылмайды. Chrome немесе Edge қолданыңыз.');
-  try{ stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false}); }catch(e){ throw new Error({NotAllowedError:'Камераға рұқсат берілмеген. Мекенжай жолының сол жағындағы белгіден камераға рұқсат беріңіз.',NotFoundError:'Камера табылмады. Камераны жалғап, қайта басыңыз.',NotReadableError:'Камераны басқа бағдарлама (Zoom, Teams) қолданып тұр. Соны жауып, қайта басыңыз.'}[e.name]||'Камера ашылмады: '+e.message); }
-  const v=document.createElement('video'); v.muted=v.playsInline=true; v.srcObject=stream; const st=stream; v.className=mir()?'mir':''; box.prepend(v); await v.play(); if(stream!==st){ v.remove(); throw new Error('Камера өшірілді.'); } src=v; slow(st,v); }
+async function camOn(box){ camOff(); const G=camGen; if(!navigator.mediaDevices) throw new Error('Бұл браузерде камера ашылмайды. Chrome немесе Edge қолданыңыз.');
+  let low=false, err=null; try{ low=localStorage.getItem('qatysu_720')==='1'; }catch(e){}
+  // камера жоғары сапада ашылмаса, төменірегі сұралады; соңғысы талапсыз
+  const V=[[1920,1080],[1280,720],[1280,720],[640,480],null].slice(low?1:0);
+  for(let i=0;i<V.length;i++){ const q=V[i]; let st=null, v=null; const gone=()=>{ if(G===camGen) return; st?.getTracks().forEach(t=>t.stop()); v?.remove(); throw Object.assign(new Error('Камера өшірілді.'),{off:1}); };
+    try{ st=await navigator.mediaDevices.getUserMedia({video:q?{width:{ideal:q[0]},height:{ideal:q[1]},frameRate:{ideal:30}}:true,audio:false}); gone();
+      v=document.createElement('video'); v.muted=v.playsInline=true; v.srcObject=stream=st; v.className=mir()?'mir':''; box.prepend(v);
+      await Promise.race([v.play(),sleep(6000).then(()=>{ throw Object.assign(new Error('кадр жоқ'),{name:'NotReadableError'}); })]); gone(); src=v; slow(st,v); return; }
+    catch(e){ if(e.off) throw e; gone(); err=e; st?.getTracks().forEach(t=>t.stop()); v?.remove(); stream=null; console.warn('camera',q,e.name,e.message); if(e.name==='NotAllowedError'||e.name==='NotFoundError') break;
+      if(q&&q[0]===1920) try{ localStorage.setItem('qatysu_720','1'); }catch(x){} await sleep(600); gone(); } }
+  throw new Error({NotAllowedError:'Камераға рұқсат берілмеген. Мекенжай жолының сол жағындағы белгіден камераға рұқсат беріңіз.',NotFoundError:'Камера табылмады. Камераны жалғап, қайта басыңыз.',NotReadableError:'Камера бос емес. Осы сайттың басқа қойындысын және Zoom, Teams, «Камера» бағдарламаларын жауып, қайта басыңыз.'}[err.name]||'Камера ашылмады: '+err.message); }
 // 1080p-ді камера үлгермесе, 720p-ге түседі
 async function slow(st,v){ await sleep(1500); if(stream!==st||v.videoWidth<=1280) return; const n=()=>v.getVideoPlaybackQuality().totalVideoFrames, a=n(), t=performance.now(); await sleep(2000); if(stream!==st||document.hidden) return; if((n()-a)/(performance.now()-t)*1000<15) try{ await st.getVideoTracks()[0].applyConstraints({width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}); }catch(e){} }
 // тірі камера экранда айнадағыдай көрсетіледі; тануға және файлдарға әсер етпейді
 const mir=()=>!!stream&&!(/Android|iPhone|iPad/.test(navigator.userAgent)&&stream.getVideoTracks()[0]?.getSettings().facingMode==='environment');
 function put(c,w,h){ c.save(); if(mir()){ c.translate(w,0); c.scale(-1,1); } c.drawImage(src,0,0,w,h); c.restore(); }
-function camOff(){ stream?.getTracks().forEach(t=>t.stop()); stream=null; if(src?.pause) src.pause(); src=null; document.querySelectorAll('.cam video').forEach(v=>v.remove()); }
+let camGen=0;
+function camOff(){ camGen++; stream?.getTracks().forEach(t=>t.stop()); stream=null; if(src?.pause) src.pause(); src=null; document.querySelectorAll('.cam video').forEach(v=>v.remove()); }
 function live(c,w,h){ if(stream) c.clearRect(0,0,w,h); else c.drawImage(src,0,0,w,h); }
 const grab=document.createElement('canvas'), gx=grab.getContext('2d');
 async function shot(){ const [w,h]=size(); if(!w) return null; grab.width=w; grab.height=h; gx.drawImage(src,0,0,w,h); return createImageBitmap(grab); }
@@ -127,7 +136,7 @@ let view='', scan=null, enroll=null, pick=null;
 function route(){ const h=location.hash.slice(1), v=h==='admin'||h==='oqytushy'?h:''; if(v===view&&view) return; stopAll(); view=v; $('vPick').hidden=!!v; $('vAdmin').hidden=v!=='admin'; $('vTeach').hidden=v!=='oqytushy'; $('out').hidden=!v; $('hd').textContent=v?`${v==='admin'?'Админ':'Оқытушы'}, ${GROUP} тобы`:''; pick=null; if(ready) draw(); else { am('Тану моделі жүктеліп жатыр, күте тұрыңыз...'); over('Тану моделі жүктеліп жатыр, күте тұрыңыз...'); $('run').disabled=true; } }
 function stopAll(){ if(scan) scan.stop=true; scan=null; if(enroll) enroll.stop=true; enroll=null; camOff(); $('ac').hidden=true; const c=$('tcv'); c.width=c.width; over(''); }
 // сайттың жаңа нұсқасы шықса, бет өзі жаңарады (түгендеу мен тіркеу кезінде емес)
-const VER='18';
+const VER='19';
 async function fresher(){ if(!location.protocol.startsWith('http')||scan||enroll||busy) return; try{ const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'}); if(!r.ok) return; const v=(await r.text()).trim(); if(!/^\d+$/.test(v)||+v<=+VER||new URLSearchParams(location.search).get('v')===v||scan||enroll||busy) return; location.replace(location.pathname+'?v='+v+location.hash); }catch(e){} }
 setTimeout(fresher,0); setInterval(fresher,60000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fresher(); });
 addEventListener('hashchange',route); $('out').onclick=()=>{ location.hash=''; }; document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ location.hash=b.dataset.go; });

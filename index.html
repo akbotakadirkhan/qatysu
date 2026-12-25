@@ -162,25 +162,26 @@ let cur=null; try{ cur=+localStorage.getItem(CUR)||null; }catch(e){}
 const setCur=id=>{ cur=id; try{ id?localStorage.setItem(CUR,id):localStorage.removeItem(CUR); }catch(e){} };
 const todays=()=>lessonsAll().find(l=>l.id===cur&&l.t.slice(0,10)===day());      // қазір жүріп жатқан сабақ
 function over(t,file){ const o=$('tov'); o.hidden=!t; o.innerHTML=t?`<p>${esc(t)}</p>`+(file?'<label class="btn sec">Видео не сурет таңдау<input class="vh" type="file" id="vf" accept="video/*,image/*"></label>':''):''; if(file) $('vf').onchange=fileSrc; }
-function journal(){ const L=lessonsAll(), now=todays(); if(pick===null||!L.some(l=>l.id===pick)) pick=L[0]?.id??null; $('ls').innerHTML=L.length?L.map(l=>`<option value="${l.id}" ${l.id===pick?'selected':''}>${dmy(l.t)}, сағат ${hm(l.t)}${l.id===now?.id?' (қазіргі сабақ)':l.t.slice(0,10)===day()?' (бүгін)':''}</option>`).join(''):'<option>Түгендеу әлі болған жоқ</option>'; $('ls').disabled=!L.length||!!scan;
-  $('run').textContent=scan?'Аяқтау':now?'Қайта түгендеу':'Түгендеу'; $('run').disabled=!gal.length&&!scan; $('fresh').hidden=!now||!!scan; $('xl').disabled=!L.length||!!scan;
+function journal(){ const L=lessonsAll(), now=todays(); if(!pick||!L.some(l=>l.id===pick)) pick=now?now.id:0; $('ls').innerHTML=(now?'':`<option value="0" ${pick?'':'selected'}>Жаңа сабақ, әлі түгенделген жоқ</option>`)+L.map(l=>`<option value="${l.id}" ${l.id===pick?'selected':''}>${dmy(l.t)}, сағат ${hm(l.t)}${l.id===now?.id?' (қазіргі сабақ)':l.t.slice(0,10)===day()?' (бүгін)':''}</option>`).join(''); $('ls').disabled=!L.length||!!scan;
+  $('run').textContent=scan?'Аяқтау':now?'Қайта түгендеу':'Түгендеу'; $('run').disabled=!gal.length&&!scan; $('fresh').hidden=!now||!!scan; $('xl').disabled=!pick||!!scan;
   if(!scan&&$('tov').hidden&&!$('tcv').dataset.shot) over(gal.length?(now?'Кешігіп келгендер болса, «Қайта түгендеу» батырмасын басыңыз.':'«Түгендеу» батырмасын басыңыз. Камера қосылып, студенттерді таниды.'):'Студенттер әлі тіркелмеген. Алдымен админ тіркеуі керек.');
   table(); }
 function table(){ let r=[], x=[]; const L=scan?scan.lesson:pick;
   if(L){ r=all('SELECT a.student_id s,t.full_name n,a.status st,a.marked_at m FROM attendance a JOIN students t ON t.id=a.student_id WHERE a.lesson_id=? ORDER BY t.id',[L]); x=all('SELECT label,seen_at t FROM strangers WHERE lesson_id=? ORDER BY id',[L]); }
   if(scan){ const h=new Map(r.map(q=>[q.s,q])); r=[...r.filter(q=>!gal.some(g=>g.id===q.s)),...gal.map(g=>{ const o=h.get(g.id), f=scan.found.get(g.id); return o?.st==='present'?o:f?{s:g.id,n:g.name,st:'present',m:f.at}:{s:g.id,n:g.name,st:'wait'}; })]; }
+  if(!scan&&!pick) r=gal.map(g=>({s:g.id,n:g.name,st:'none'}));
   $('n1').textContent=r.filter(q=>q.st==='present').length; $('n2').textContent=scan?'–':r.filter(q=>q.st==='absent').length; $('n3').textContent=x.length;
-  $('jt').innerHTML=r.length||x.length?`<table><thead><tr><th>№<th>Аты-жөні<th>Күйі<th>Келген уақыты</tr></thead><tbody>${r.map((q,i)=>`<tr><td>${i+1}<td>${esc(q.n)}<td>${q.st==='wait'?'<span class="mute">Ізделуде</span>':`<span class="${q.st}">${KZ[q.st]}</span>`}<td>${q.m?hm(q.m):'–'}</tr>`).join('')}${x.map(q=>`<tr><td>–<td>${esc(q.label)}<td><span class="unknown">Белгісіз</span><td>${hm(q.t)}</tr>`).join('')}</tbody></table>`:'<p class="mute">Жазба жоқ.</p>'; }
-$('ls').onchange=()=>{ pick=+$('ls').value; table(); };
+  $('jt').innerHTML=r.length||x.length?`<table><thead><tr><th>№<th>Аты-жөні<th>Күйі<th>Келген уақыты</tr></thead><tbody>${r.map((q,i)=>`<tr><td>${i+1}<td>${esc(q.n)}<td>${q.st==='none'?'<span class="mute">Түгенделмеген</span>':q.st==='wait'?'<span class="mute">Ізделуде</span>':`<span class="${q.st}">${KZ[q.st]}</span>`}<td>${q.m?hm(q.m):'–'}</tr>`).join('')}${x.map(q=>`<tr><td>–<td>${esc(q.label)}<td><span class="unknown">Белгісіз</span><td>${hm(q.t)}</tr>`).join('')}</tbody></table>`:'<p class="mute">Жазба жоқ.</p>'; }
+$('ls').onchange=()=>{ pick=+$('ls').value; $('xl').disabled=!pick; table(); };
 $('run').onclick=()=>{ if(scan){ scan.done=true; return; } begin(todays()?.id||null,camOn); };
-$('fresh').onclick=()=>{ if(!confirm('Сабақ аяқталсын ба? Журнал сақталады, келесі түгендеу жаңа сабақ болып жазылады.')) return; setCur(null); const c=$('tcv'); c.width=c.width; delete c.dataset.shot; over(''); $('tm').textContent='Сабақ аяқталды, журнал сақталды.'; journal(); };
+$('fresh').onclick=()=>{ if(!confirm('Сабақ аяқталсын ба? Журнал сақталады, келесі түгендеу жаңа сабақ болып жазылады.')) return; setCur(null); pick=0; const c=$('tcv'); c.width=c.width; delete c.dataset.shot; over(''); $('tm').textContent='Сабақ аяқталды, журнал сақталды.'; journal(); };
 let lastL=null;
 function fileSrc(e){ const f=e.target.files[0]; if(!f) return; begin(lastL,async()=>{ camOff(); const u=URL.createObjectURL(f); try{ if(f.type.startsWith('image/')){ const i=new Image(); i.src=u; await i.decode(); src=i; } else { const v=document.createElement('video'); v.muted=v.loop=v.playsInline=true; v.src=u; await v.play(); src=v; } }catch(x){ throw new Error('Бұл файл ашылмады. MP4 видео не JPG сурет таңдаңыз.'); } }); }
 
 async function begin(lesson,open){
   if(scan||!ready||!gal.length) return; lastL=lesson; const S=scan={lesson,found:new Map(),tr:[],done:false,stop:false,seen:0,last:0,t0:0}; delete $('tcv').dataset.shot; over('Камера қосылуда...'); $('tm').textContent=''; $('run').disabled=true; $('fresh').hidden=true;
   try{ await open(); }catch(e){ if(scan===S) scan=null; if(S.stop) return; over(e.message,true); journal(); over(e.message,true); return; }
-  if(S.stop){ return; } over(''); if(lesson) pick=lesson; journal(); $('run').disabled=false; S.t0=S.last=performance.now(); const was=new Set(lesson?all("SELECT student_id s FROM attendance WHERE lesson_id=? AND status='present'",[lesson]).map(a=>a.s):[]);
+  if(S.stop){ return; } over(''); pick=lesson||0; journal(); $('run').disabled=false; S.t0=S.last=performance.now(); const was=new Set(lesson?all("SELECT student_id s FROM attendance WHERE lesson_id=? AND status='present'",[lesson]).map(a=>a.s):[]);
   const left=()=>gal.filter(g=>!was.has(g.id)&&!S.found.has(g.id)).length, note=()=>{ const n=gal.filter(g=>was.has(g.id)||S.found.has(g.id)).length; $('tm').textContent=`Түгендеу жүріп жатыр: ${gal.length} студенттің ${n}-і келді`; }; note();
   paint(S);
   const near=b=>{ let k=null,m=.9; for(const t of S.tr){ const d=Math.hypot(t.box[0]+t.box[2]/2-b[0]-b[2]/2,t.box[1]+t.box[3]/2-b[1]-b[3]/2)/Math.max(b[2],t.box[2]); if(d<m){ m=d; k=t; } } return k; };

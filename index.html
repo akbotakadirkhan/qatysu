@@ -163,7 +163,10 @@ let cur=null; try{ cur=+localStorage.getItem(CUR)||null; }catch(e){}
 const setCur=id=>{ cur=id; try{ id?localStorage.setItem(CUR,id):localStorage.removeItem(CUR); }catch(e){} };
 const todays=()=>lessonsAll().find(l=>l.id===cur&&l.t.slice(0,10)===day());      // қазір жүріп жатқан сабақ
 function over(t,file){ const o=$('tov'); o.hidden=!t; o.innerHTML=t?`<p>${esc(t)}</p>`+(file?'<label class="btn sec">Видео не сурет таңдау<input class="vh" type="file" id="vf" accept="video/*,image/*"></label>':''):''; if(file) $('vf').onchange=fileSrc; }
-function journal(){ const L=lessonsAll(), now=todays(); if(!pick||!L.some(l=>l.id===pick)) pick=now?now.id:0; $('ls').innerHTML=(now?'':`<option value="0" ${pick?'':'selected'}>Жаңа сабақ, әлі түгенделген жоқ</option>`)+L.map(l=>`<option value="${l.id}" ${l.id===pick?'selected':''}>${dmy(l.t)}, сағат ${hm(l.t)}${l.id===now?.id?' (қазіргі сабақ)':l.t.slice(0,10)===day()?' (бүгін)':''}</option>`).join(''); $('ls').disabled=!L.length||!!scan;
+// бір сабақ уақытында (50 минут) бірнеше рет басталса, тізімде соңғысы ғана көрінеді
+const LESSON=50*60e3, ts=t=>+new Date(t.replace(' ','T'));
+function shown(cur){ const r=[]; let k=null; for(const l of lessonsAll()){ if(l.id===cur){ r.push(l); k=k??ts(l.t); continue; } if(k!==null&&k-ts(l.t)<LESSON) continue; k=ts(l.t); r.push(l); } return r; }
+function journal(){ const now=todays(), L=shown(now?.id); if(!pick||!L.some(l=>l.id===pick)) pick=now?now.id:0; $('ls').innerHTML=(now?'':`<option value="0" ${pick?'':'selected'}>Жаңа сабақ, әлі түгенделген жоқ</option>`)+L.map(l=>`<option value="${l.id}" ${l.id===pick?'selected':''}>${dmy(l.t)}, сағат ${hm(l.t)}${l.id===now?.id?' (қазіргі сабақ)':l.t.slice(0,10)===day()?' (бүгін)':''}</option>`).join(''); $('ls').disabled=!L.length||!!scan;
   $('run').textContent=scan?'Аяқтау':now?'Қайта түгендеу':'Түгендеу'; $('run').disabled=!gal.length&&!scan; $('fresh').hidden=!now||!!scan; $('xl').disabled=!pick||!!scan;
   if(!scan&&$('tov').hidden&&!$('tcv').dataset.shot) over(gal.length?(now?'Кешігіп келгендер болса, «Қайта түгендеу» батырмасын басыңыз.':'«Түгендеу» батырмасын басыңыз. Камера қосылып, студенттерді таниды.'):'Студенттер әлі тіркелмеген. Алдымен админ тіркеуі керек.');
   table(); }
